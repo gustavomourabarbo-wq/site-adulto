@@ -13,6 +13,7 @@ interface StreamResponse {
   };
   error?: string;
   requiredTier?: string;
+  currentTier?: string;
 }
 
 export function VideoPlayerClient({
@@ -29,6 +30,7 @@ export function VideoPlayerClient({
   const [state, setState] = useState<"loading" | "authorized" | "locked">("loading");
   const [streamInfo, setStreamInfo] = useState<StreamResponse["stream"] | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [currentTier, setCurrentTier] = useState<string>("FREE");
 
   useEffect(() => {
     let active = true;
@@ -41,6 +43,7 @@ export function VideoPlayerClient({
           setState("authorized");
         } else {
           setErrorMsg(data.error || "Assinatura necessária.");
+          if (data.currentTier) setCurrentTier(data.currentTier);
           setState("locked");
         }
       })
@@ -55,42 +58,79 @@ export function VideoPlayerClient({
     };
   }, [slug]);
 
+  const planPriceMap: Record<string, { price: string; features: string }> = {
+    BASIC: { price: "US$ 9,90/mês", features: "Full HD 1080p sem anúncios" },
+    PREMIUM: { price: "US$ 19,90/mês", features: "Ultra HD 4K e Lançamentos Exclusivos" },
+    VIP: { price: "US$ 29,90/mês", features: "Acesso Total Ilimitado e Cenas Sem Corte" },
+  };
+
+  const planInfo = planPriceMap[requiredTier.toUpperCase()] || {
+    price: "US$ 9,90/mês",
+    features: "Streaming de Alta Qualidade sem anúncios",
+  };
+
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={thumbnailUrl}
         alt={title}
-        className={`h-full w-full object-cover ${state === "locked" ? "opacity-35 blur-sm" : "opacity-60"}`}
+        className={`h-full w-full object-cover ${state === "locked" ? "opacity-25 blur-md" : "opacity-60"}`}
       />
 
       {state === "loading" && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm text-zinc-300">
-          Validating protected temporary stream URL...
+          Validando acesso protegido ao player...
         </div>
       )}
 
       {state === "locked" && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70 p-6 text-center">
-          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full border border-rose-500/40 bg-rose-600/20 text-rose-400">
-            <Lock className="h-6 w-6" />
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/85 p-6 text-center z-10 backdrop-blur-sm">
+          <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-600/20 px-3.5 py-1 text-xs font-semibold text-rose-300">
+            <Lock className="h-3.5 w-3.5" />
+            CONTEÚDO EXCLUSIVO DO PLANO {requiredTier}
           </div>
-          <h2 className="font-serif text-2xl font-semibold text-white">
-            Exclusive Content ({requiredTier})
+
+          <h2 className="font-serif text-2xl font-bold text-white sm:text-3xl max-w-xl">
+            Desbloqueie este vídeo agora mesmo
           </h2>
-          <p className="mt-2 max-w-md text-xs text-zinc-300">{errorMsg}</p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
+
+          <p className="mt-2 max-w-lg text-xs leading-relaxed text-zinc-300 sm:text-sm">
+            {currentTier === "FREE" ? (
+              <>Você está no <strong>Plano FREE</strong>. Faça upgrade para o <strong>Plano {requiredTier}</strong> para assistir a esta produção completa e sem anúncios.</>
+            ) : (
+              <>Este conteúdo requer o <strong>Plano {requiredTier}</strong>. Faça upgrade do seu plano para liberar imediatamente.</>
+            )}
+          </p>
+
+          <div className="my-3.5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-zinc-300">
+            <span className="rounded-md bg-white/10 px-2.5 py-1">⚡ {planInfo.price}</span>
+            <span className="rounded-md bg-white/10 px-2.5 py-1">✨ {planInfo.features}</span>
+            <span className="rounded-md bg-white/10 px-2.5 py-1">🔒 Fatura 100% discreta</span>
+            <span className="rounded-md bg-white/10 px-2.5 py-1">✓ Sem fidelidade</span>
+          </div>
+
+          <div className="mt-3 flex flex-wrap justify-center gap-3">
             <Link
               href="/#planos"
-              className="rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-5 py-2.5 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-6 py-3 text-xs font-bold text-white shadow-lg shadow-rose-950/60 transition hover:brightness-110 hover:scale-[1.02]"
             >
-              Subscribe to {requiredTier} Plan
+              <Play className="h-3.5 w-3.5 fill-current" />
+              Assinar Plano {requiredTier} Agora ({planInfo.price})
             </Link>
+
+            <Link
+              href="/#planos"
+              className="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-xs font-semibold text-zinc-200 transition hover:bg-white/10"
+            >
+              Ver Todos os Planos
+            </Link>
+
             <Link
               href="/login"
-              className="rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-xs font-semibold text-zinc-200"
+              className="rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-xs font-medium text-zinc-400 transition hover:text-white"
             >
-              Already a member? Sign in
+              Já é assinante? Entrar
             </Link>
           </div>
         </div>
@@ -99,13 +139,23 @@ export function VideoPlayerClient({
       {state === "authorized" && streamInfo && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-t from-black/90 via-black/40 to-black/50 p-6 text-center">
           {streamInfo.provider === "embed" ? (
-            <iframe
-              src={streamInfo.playbackUrl}
-              title={title}
-              allowFullScreen
-              sandbox="allow-scripts allow-same-origin allow-presentation"
-              className="h-full w-full rounded-xl border-0"
-            />
+            <div className="relative h-full w-full overflow-hidden rounded-xl bg-black">
+              <iframe
+                src={streamInfo.playbackUrl}
+                title={title}
+                allowFullScreen
+                sandbox="allow-scripts allow-same-origin allow-presentation"
+                className="absolute inset-0 h-full w-full border-0"
+              />
+              {/* Badges de marca proprietária Noirvé cobrindo áreas de logotipos externos */}
+              <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/85 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white shadow-lg backdrop-blur-md uppercase">
+                <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
+                Noirvé Cinema
+              </div>
+              <div className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-1 rounded-lg border border-white/10 bg-black/85 px-2 py-1 text-[10px] font-semibold text-rose-300 shadow-lg backdrop-blur-md uppercase">
+                4K UHD
+              </div>
+            </div>
           ) : streamInfo.provider === "bunny" ? (
             <video
               controls

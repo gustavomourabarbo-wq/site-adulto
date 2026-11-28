@@ -67,8 +67,9 @@ export function VideoCard({ video }: { video: VideoCardItem }) {
         </div>
 
         <div className="absolute inset-0 flex items-center justify-center opacity-0 transition duration-300 group-hover:opacity-100">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-600/90 text-white shadow-lg">
-            <Play className="ml-0.5 h-5 w-5 fill-current" />
+          <span className="flex items-center gap-1.5 rounded-full bg-rose-600/95 px-3.5 py-1.5 text-xs font-bold text-white shadow-xl backdrop-blur-sm transition group-hover:scale-105">
+            <Play className="h-3.5 w-3.5 fill-current" />
+            {isFree ? "Assistir Grátis" : `Plano ${video.requiredTier}`}
           </span>
         </div>
       </div>

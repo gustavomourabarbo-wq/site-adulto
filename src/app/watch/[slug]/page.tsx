@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Flag, ShieldCheck, Tag } from "lucide-react";
+import { Flag, ShieldCheck, Sparkles, Tag } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { VideoPlayerClient } from "@/components/VideoPlayerClient";
 
@@ -31,6 +31,30 @@ export default async function WatchPage({
         thumbnailUrl={video.thumbnailUrl}
         requiredTier={video.requiredTier}
       />
+
+      {video.requiredTier !== "FREE" && (
+        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-rose-500/30 bg-gradient-to-r from-rose-950/40 via-purple-950/30 to-black p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-600/25 text-rose-300">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-semibold text-white">
+                Título Exclusivo para Assinantes {video.requiredTier}
+              </h4>
+              <p className="text-xs text-zinc-300">
+                Assine a partir de US$ 9,90/mês para liberar este e todos os outros vídeos em Full HD/4K sem anúncios.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/#planos"
+            className="shrink-0 rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-5 py-2.5 text-xs font-bold text-white shadow hover:brightness-110"
+          >
+            Assinar Plano {video.requiredTier}
+          </Link>
+        </div>
+      )}
 
       <div className="mt-6 flex flex-col justify-between gap-6 border-b border-white/10 pb-6 md:flex-row md:items-start">
         <div>

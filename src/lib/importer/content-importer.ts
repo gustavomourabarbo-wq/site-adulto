@@ -81,6 +81,18 @@ export function parseDurationToSeconds(duration: string | number | undefined | n
 }
 
 /**
+ * Remove menções a logotipos, nomes de terceiros e marcas d'água de títulos.
+ */
+export function cleanVideoTitle(rawTitle: string): string {
+  return rawTitle
+    .replace(/pornhub(?:\.com)?/gi, "Noirvé")
+    .replace(/xvideos(?:\.com)?/gi, "Noirvé")
+    .replace(/x-videos/gi, "Noirvé")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/**
  * Mapeamento de termos otimizados para busca de categorias no Pornhub e XVideos.
  */
 export function getCategorySearchKeywords(slug: string, name: string): string {
@@ -105,10 +117,25 @@ export function getCategorySearchKeywords(slug: string, name: string): string {
     anal: "anal",
     massagem: "massage",
     fantasia: "cosplay fantasy",
+    "asian-woman": "asian",
+    "black-woman": "black ebony",
+    "bi-sexual": "bisexual",
+    "cam-porn": "webcam",
+    "fucked-up-family": "step fantasy",
+    "solo-and-masturbation": "solo masturbation",
   };
 
   if (mappings[s]) return mappings[s];
-  return name.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim() || slug;
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, " ")
+      .trim() ||
+    s
+      .replace(/-[0-9]+$/, "")
+      .replace(/-/g, " ")
+      .trim()
+  );
 }
 
 /**
@@ -177,8 +204,9 @@ export async function extractPornhubCategory(
   const limit = Math.min(Math.max(1, maxItems), 1000);
 
   let page = Math.max(1, pageStart);
-  const maxPages = page + Math.ceil(limit / 25) + 3; // margem para duplicatas
+  const maxPages = page + Math.ceil(limit / 20) + 12; // margem para duplicatas e paginação profunda
   const term = searchTerm.trim() || "amateur";
+  let emptyPagesCount = 0;
 
   while (items.length < limit && page <= maxPages) {
     try {
@@ -231,7 +259,7 @@ export async function extractPornhubCategory(
         if (!videoId || seenIds.has(videoId)) continue;
         seenIds.add(videoId);
 
-        const title = String(v.title || "Pornhub Video").trim();
+        const title = cleanVideoTitle(String(v.title || "Cinema Video").trim());
         const durationSeconds = parseDurationToSeconds(v.duration as string | number);
         const defaultThumb = String(v.default_thumb || v.thumb || "");
         const thumb = defaultThumb.replace(/\\\//g, "/");
@@ -240,16 +268,17 @@ export async function extractPornhubCategory(
         const tags: string[] = [];
         if (Array.isArray(v.tags)) {
           for (const t of v.tags) {
-            if (typeof t === "string") tags.push(t);
-            else if (typeof t === "object" && t !== null && "tag_name" in t) {
-              tags.push(String((t as { tag_name: string }).tag_name));
+            let str = typeof t === "string" ? t : typeof t === "object" && t !== null && "tag_name" in t ? String((t as { tag_name: string }).tag_name) : "";
+            str = str.toLowerCase();
+            if (str && !str.includes("pornhub") && !str.includes("xvideos")) {
+              tags.push(str);
             }
           }
         }
 
         items.push({
           title: title.slice(0, 160),
-          description: `Vídeo oficial licenciado Pornhub (${title}). Visualizações: ${v.views || "N/A"}. Duração: ${Math.round(durationSeconds / 60)} min.`,
+          description: `Produção cinematográfica exclusiva em alta definição (${title}). Duração: ${Math.round(durationSeconds / 60)} min.`,
           thumbnailUrl: thumb || "/api/thumbnails/velvet-midnight",
           embedUrl,
           durationSeconds,
@@ -262,7 +291,13 @@ export async function extractPornhubCategory(
       }
 
       if (onProgress) onProgress(items.length);
-      if (addedThisPage === 0) break;
+
+      if (addedThisPage === 0) {
+        emptyPagesCount++;
+        if (emptyPagesCount >= 3) break;
+      } else {
+        emptyPagesCount = 0;
+      }
 
       page++;
       // Pequeno intervalo respeitoso entre requisições
@@ -290,8 +325,9 @@ export async function extractXvideosCategory(
   const limit = Math.min(Math.max(1, maxItems), 1000);
 
   let page = Math.max(1, pageStart);
-  const maxPages = page + Math.ceil(limit / 20) + 3;
+  const maxPages = page + Math.ceil(limit / 20) + 12;
   const term = searchTerm.trim() || "amateur";
+  let emptyPagesCount = 0;
 
   while (items.length < limit && page <= maxPages) {
     try {
@@ -321,7 +357,7 @@ export async function extractXvideosCategory(
         seenIds.add(id);
 
         const titleMatch = /title="([^"]+)"/.exec(block);
-        const title = titleMatch ? titleMatch[1].trim() : "";
+        const title = titleMatch ? cleanVideoTitle(titleMatch[1].trim()) : "";
         if (!title) continue;
 
         const imgMatch = /(?:data-src|src)="([^"]+\.(?:jpg|jpeg|png|webp)[^"]*)"/.exec(block);
@@ -335,20 +371,26 @@ export async function extractXvideosCategory(
 
         items.push({
           title: title.slice(0, 160),
-          description: `Vídeo licenciado XVideos (${title}). Duração: ${Math.round(durationSeconds / 60)} min.`,
+          description: `Produção cinematográfica exclusiva (${title}). Duração: ${Math.round(durationSeconds / 60)} min.`,
           thumbnailUrl: thumbnail || "/api/thumbnails/velvet-midnight",
           embedUrl,
           durationSeconds,
           originPlatform: "xvideos",
           externalId: id,
-          tags: [term, "xvideos"],
+          tags: [term].filter((t) => !t.includes("xvideos") && !t.includes("pornhub")),
         });
 
         addedThisPage++;
       }
 
       if (onProgress) onProgress(items.length);
-      if (addedThisPage === 0) break;
+
+      if (addedThisPage === 0) {
+        emptyPagesCount++;
+        if (emptyPagesCount >= 3) break;
+      } else {
+        emptyPagesCount = 0;
+      }
 
       page++;
       await new Promise((r) => setTimeout(r, 80));

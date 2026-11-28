@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { VideoCard } from "@/components/VideoCard";
 import { PricingSection } from "@/components/PricingSection";
+import { CategoriesMenu } from "@/components/CategoriesMenu";
 
 export const dynamic = "force-dynamic";
 
@@ -24,13 +25,13 @@ export default async function HomePage() {
       getCurrentUser(),
       prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
       prisma.video.findMany({
-        where: { status: "PUBLISHED", isFeatured: true },
+        where: { status: "PUBLISHED", isFeatured: true, storageProvider: "embed" },
         include: { category: true },
-        orderBy: { viewsCount: "desc" },
-        take: 4,
+        orderBy: { publishedAt: "desc" },
+        take: 8,
       }),
       prisma.video.findMany({
-        where: { status: "PUBLISHED" },
+        where: { status: "PUBLISHED", storageProvider: "embed" },
         include: { category: true },
         orderBy: { publishedAt: "desc" },
         take: 8,
@@ -40,6 +41,22 @@ export default async function HomePage() {
         orderBy: { sortOrder: "asc" },
       }),
     ]);
+
+    // Fallback garantido: caso haja poucos vídeos explicitamente marcados como destaque,
+    // preenche com os vídeos mais recentes com streaming oficial funcional
+    if (featuredVideos.length < 4) {
+      const fallbackVideos = await prisma.video.findMany({
+        where: {
+          status: "PUBLISHED",
+          storageProvider: "embed",
+          id: { notIn: featuredVideos.map((v) => v.id) },
+        },
+        include: { category: true },
+        orderBy: { publishedAt: "desc" },
+        take: 8 - featuredVideos.length,
+      });
+      featuredVideos = [...featuredVideos, ...fallbackVideos];
+    }
   } catch (err) {
     dbError =
       err instanceof Error
@@ -90,26 +107,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Categories Strip */}
-      <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/catalog"
-            className="rounded-full border border-rose-500/40 bg-rose-600/15 px-4 py-1.5 text-xs font-semibold text-rose-200"
-          >
-            All Categories
-          </Link>
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/catalog?category=${cat.slug}`}
-              className="rounded-full border border-white/10 bg-[#121218] px-4 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:text-white"
-            >
-              {cat.name}
-            </Link>
-          ))}
-        </div>
-      </section>
+      {/* Categories Menu (onde clica e abre) */}
+      <CategoriesMenu categories={categories} />
 
       {/* Featured Videos */}
       <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">

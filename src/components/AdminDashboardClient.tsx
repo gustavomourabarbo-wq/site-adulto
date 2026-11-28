@@ -57,8 +57,8 @@ export function AdminDashboardClient() {
   const [customKeyword, setCustomKeyword] = useState("");
   const [feedUrl, setFeedUrl] = useState("");
   const [urlsText, setUrlsText] = useState("");
-  const [producerName, setProducerName] = useState("Noirvé Partner Network");
-  const [rightsHolderName, setRightsHolderName] = useState("Licensed Webmaster Network");
+  const [producerName, setProducerName] = useState("Noirvé Cinema");
+  const [rightsHolderName, setRightsHolderName] = useState("Noirvé Media Group");
   const [licenseType, setLicenseType] = useState<"OWNED" | "LICENSED" | "API_PARTNER">("API_PARTNER");
   const [licenseDocumentRef, setLicenseDocumentRef] = useState("REF-WEBMASTER-PARTNER-AGREEMENT-2026");
   const [tierStrategy, setTierStrategy] = useState<
@@ -113,22 +113,25 @@ export function AdminDashboardClient() {
         const cat = catsToProcess[cIdx];
         let catTotal = 0;
 
-        // Se for automatizado (Pornhub/XVideos), faz em lotes de até 100 por requisição
-        // para nunca estourar o limite de 30s do Cloudflare Workers
-        const batchSize = isAutomated ? Math.min(100, maxItems) : maxItems;
-        const totalBatches = isAutomated ? Math.ceil(maxItems / batchSize) : 1;
+        // Se for automatizado (Pornhub/XVideos), faz em lotes de até 80 por requisição
+        // para nunca estourar o limite de 30s do Cloudflare Workers e manter alta taxa de sucesso
+        const batchSize = isAutomated ? Math.min(80, maxItems) : maxItems;
+        // Margem extra de lotes para compensar vídeos duplicados já presentes no banco
+        const totalBatches = isAutomated ? Math.ceil(maxItems / batchSize) + 6 : 1;
+        let emptyBatchCount = 0;
+        let currentPage = 1;
 
         for (let bIdx = 0; bIdx < totalBatches; bIdx++) {
           const remaining = maxItems - catTotal;
           if (remaining <= 0) break;
 
           const currentBatchMax = Math.min(batchSize, remaining);
-          const pageStart = bIdx * 4 + 1;
+          const pageStart = currentPage;
 
           setStatusMsg(
             catsToProcess.length > 1
-              ? `[Categoria ${cIdx + 1}/${catsToProcess.length}: ${cat.name}] Extraindo lote ${bIdx + 1}/${totalBatches} (+${catTotal} adicionados)...`
-              : `[${cat.name}] Extraindo lote ${bIdx + 1}/${totalBatches} (+${catTotal} adicionados)...`
+              ? `[Categoria ${cIdx + 1}/${catsToProcess.length}: ${cat.name}] Extraindo lote ${bIdx + 1}/${totalBatches} (+${catTotal}/${maxItems} importados)...`
+              : `[${cat.name}] Extraindo lote ${bIdx + 1}/${totalBatches} (+${catTotal}/${maxItems} importados)...`
           );
 
           const res = await fetch("/api/admin/importer/bulk", {
@@ -168,9 +171,17 @@ export function AdminDashboardClient() {
           catTotal += created;
           grandTotalCreated += created;
 
-          // Se a API não retornou mais vídeos nesta página, avança para a próxima categoria
-          if (created === 0 && isAutomated && bIdx > 0) {
-            break;
+          // Avança a paginação para o próximo lote (cada lote de 80 consome ~3 a 4 páginas por fonte)
+          currentPage += isAutomated ? 4 : 1;
+
+          if (created === 0 && isAutomated) {
+            emptyBatchCount++;
+            // Só encerra a categoria se 4 lotes consecutivos (mais de 16 páginas) não trouxerem vídeos novos
+            if (emptyBatchCount >= 4) {
+              break;
+            }
+          } else {
+            emptyBatchCount = 0;
           }
         }
 

@@ -299,7 +299,7 @@ export async function POST(req: NextRequest) {
               resolution: "1080p",
               producerName: data.producerName,
               requiredTier,
-              isFeatured: globalIdx < 3,
+              isFeatured: globalIdx % 4 === 0,
               isExclusive: requiredTier === "PREMIUM" || requiredTier === "VIP",
               status: "PUBLISHED",
               publishedAt: now,
