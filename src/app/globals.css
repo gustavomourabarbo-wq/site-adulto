@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #070709;
+  --bg-surface: #111116;
+  --bg-card: #16161d;
+  --accent-crimson: #e11d48;
+  --accent-plum: #7c3aed;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-obsidian);
+  color: #f4f4f5;
+}
+
+body {
+  background: radial-gradient(circle at 20% 0%, rgba(124, 58, 237, 0.08), transparent 40%),
+    radial-gradient(circle at 80% 10%, rgba(225, 29, 72, 0.08), transparent 35%),
+    #070709;
+  min-height: 100vh;
+}
