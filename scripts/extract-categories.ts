@@ -112,7 +112,8 @@ async function main() {
       keyword,
       options.limit,
       options.source,
-      (count) => {
+      1,
+      (count: number) => {
         if (count - progressLast >= 50 || count === options.limit) {
           process.stdout.write(`\r   📥 Extraídos da rede: ${count}/${options.limit}...`);
           progressLast = count;

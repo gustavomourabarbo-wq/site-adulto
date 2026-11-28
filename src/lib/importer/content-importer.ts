@@ -169,14 +169,15 @@ interface PornhubApiResponse {
 export async function extractPornhubCategory(
   searchTerm: string,
   maxItems = 1000,
+  pageStart = 1,
   onProgress?: (currentCount: number) => void
 ): Promise<ExtractedVideoItem[]> {
   const items: ExtractedVideoItem[] = [];
   const seenIds = new Set<string>();
   const limit = Math.min(Math.max(1, maxItems), 1000);
 
-  let page = 1;
-  const maxPages = Math.ceil(limit / 25) + 5; // margem para duplicatas
+  let page = Math.max(1, pageStart);
+  const maxPages = page + Math.ceil(limit / 25) + 3; // margem para duplicatas
   const term = searchTerm.trim() || "amateur";
 
   while (items.length < limit && page <= maxPages) {
@@ -281,14 +282,15 @@ export async function extractPornhubCategory(
 export async function extractXvideosCategory(
   searchTerm: string,
   maxItems = 1000,
+  pageStart = 1,
   onProgress?: (currentCount: number) => void
 ): Promise<ExtractedVideoItem[]> {
   const items: ExtractedVideoItem[] = [];
   const seenIds = new Set<string>();
   const limit = Math.min(Math.max(1, maxItems), 1000);
 
-  let page = 1;
-  const maxPages = Math.ceil(limit / 20) + 5;
+  let page = Math.max(1, pageStart);
+  const maxPages = page + Math.ceil(limit / 20) + 3;
   const term = searchTerm.trim() || "amateur";
 
   while (items.length < limit && page <= maxPages) {
@@ -365,23 +367,24 @@ export async function extractCombinedCategoryVideos(
   searchTerm: string,
   maxItems = 1000,
   source: "PORNHUB" | "XVIDEOS" | "BOTH" = "BOTH",
+  pageStart = 1,
   onProgress?: (count: number) => void
 ): Promise<ExtractedVideoItem[]> {
   const target = Math.min(Math.max(1, maxItems), 1000);
 
   if (source === "PORNHUB") {
-    return extractPornhubCategory(searchTerm, target, onProgress);
+    return extractPornhubCategory(searchTerm, target, pageStart, onProgress);
   }
 
   if (source === "XVIDEOS") {
-    return extractXvideosCategory(searchTerm, target, onProgress);
+    return extractXvideosCategory(searchTerm, target, pageStart, onProgress);
   }
 
   // BOTH: metade de cada
   const half = Math.ceil(target / 2);
   const [phItems, xvItems] = await Promise.all([
-    extractPornhubCategory(searchTerm, half, onProgress),
-    extractXvideosCategory(searchTerm, half, onProgress),
+    extractPornhubCategory(searchTerm, half, pageStart, onProgress),
+    extractXvideosCategory(searchTerm, half, pageStart, onProgress),
   ]);
 
   const combined = [...phItems, ...xvItems];
@@ -390,14 +393,14 @@ export async function extractCombinedCategoryVideos(
   if (combined.length < target) {
     const missing = target - combined.length;
     if (phItems.length >= half && xvItems.length < half) {
-      const extraPh = await extractPornhubCategory(searchTerm, half + missing, onProgress);
+      const extraPh = await extractPornhubCategory(searchTerm, half + missing, pageStart + 3, onProgress);
       for (const item of extraPh) {
         if (!combined.some((c) => c.embedUrl === item.embedUrl) && combined.length < target) {
           combined.push(item);
         }
       }
     } else if (xvItems.length >= half && phItems.length < half) {
-      const extraXv = await extractXvideosCategory(searchTerm, half + missing, onProgress);
+      const extraXv = await extractXvideosCategory(searchTerm, half + missing, pageStart + 3, onProgress);
       for (const item of extraXv) {
         if (!combined.some((c) => c.embedUrl === item.embedUrl) && combined.length < target) {
           combined.push(item);

@@ -92,48 +92,108 @@ export function AdminDashboardClient() {
     e.preventDefault();
     setImporting(true);
     setBatchResults(null);
-    setStatusMsg(
+
+    const isAutomated = mode === "BOTH" || mode === "PORNHUB" || mode === "XVIDEOS";
+    const catsToProcess =
       targetScope === "ALL_CATEGORIES"
-        ? `Extraindo até ${maxItems} vídeos para CADA categoria via ${mode}... Aguarde.`
-        : `Extraindo até ${maxItems} vídeos da categoria selecionada via ${mode}... Aguarde.`
-    );
+        ? categories
+        : categories.filter((c) => c.id === categoryId);
+
+    if (catsToProcess.length === 0) {
+      setStatusMsg("Nenhuma categoria selecionada para extração.");
+      setImporting(false);
+      return;
+    }
+
+    let grandTotalCreated = 0;
+    const summaryMap: Record<string, number> = {};
+
     try {
-      const res = await fetch("/api/admin/importer/bulk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          targetScope,
-          categoryId: targetScope === "SINGLE_CATEGORY" ? categoryId : undefined,
-          mode,
-          customKeyword: customKeyword.trim() || undefined,
-          feedUrl: mode === "FEED_URL" ? feedUrl : undefined,
-          urlsText: mode === "URL_LIST" ? urlsText : undefined,
-          producerName: producerName || "Noirvé Partner Network",
-          rightsHolderName: rightsHolderName || "Licensed Webmaster Network",
-          licenseType,
-          licenseDocumentRef: licenseDocumentRef || "REF-WEBMASTER-PARTNER-AGREEMENT-2026",
-          tierStrategy,
-          maxItems: Number(maxItems),
-          confirm18PlusAndAuthorized: confirmed,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setStatusMsg(data.error || "Falha na extração em massa.");
-        return;
+      for (let cIdx = 0; cIdx < catsToProcess.length; cIdx++) {
+        const cat = catsToProcess[cIdx];
+        let catTotal = 0;
+
+        // Se for automatizado (Pornhub/XVideos), faz em lotes de até 100 por requisição
+        // para nunca estourar o limite de 30s do Cloudflare Workers
+        const batchSize = isAutomated ? Math.min(100, maxItems) : maxItems;
+        const totalBatches = isAutomated ? Math.ceil(maxItems / batchSize) : 1;
+
+        for (let bIdx = 0; bIdx < totalBatches; bIdx++) {
+          const remaining = maxItems - catTotal;
+          if (remaining <= 0) break;
+
+          const currentBatchMax = Math.min(batchSize, remaining);
+          const pageStart = bIdx * 4 + 1;
+
+          setStatusMsg(
+            catsToProcess.length > 1
+              ? `[Categoria ${cIdx + 1}/${catsToProcess.length}: ${cat.name}] Extraindo lote ${bIdx + 1}/${totalBatches} (+${catTotal} adicionados)...`
+              : `[${cat.name}] Extraindo lote ${bIdx + 1}/${totalBatches} (+${catTotal} adicionados)...`
+          );
+
+          const res = await fetch("/api/admin/importer/bulk", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              targetScope: "SINGLE_CATEGORY",
+              categoryId: cat.id,
+              mode,
+              customKeyword: customKeyword.trim() || undefined,
+              pageStart,
+              feedUrl: mode === "FEED_URL" ? feedUrl : undefined,
+              urlsText: mode === "URL_LIST" ? urlsText : undefined,
+              producerName: producerName || "Noirvé Partner Network",
+              rightsHolderName: rightsHolderName || "Licensed Webmaster Network",
+              licenseType,
+              licenseDocumentRef: licenseDocumentRef || "REF-WEBMASTER-PARTNER-AGREEMENT-2026",
+              tierStrategy,
+              maxItems: Number(currentBatchMax),
+              confirm18PlusAndAuthorized: confirmed,
+            }),
+          });
+
+          const rawText = await res.text();
+          let data: { error?: string; createdCount?: number } | null = null;
+          try {
+            data = JSON.parse(rawText);
+          } catch {
+            throw new Error(`Servidor retornou HTTP ${res.status}: ${rawText.slice(0, 120)}`);
+          }
+
+          if (!res.ok || !data) {
+            throw new Error(data?.error || `Falha na extração (HTTP ${res.status}).`);
+          }
+
+          const created = Number(data.createdCount || 0);
+          catTotal += created;
+          grandTotalCreated += created;
+
+          // Se a API não retornou mais vídeos nesta página, avança para a próxima categoria
+          if (created === 0 && isAutomated && bIdx > 0) {
+            break;
+          }
+        }
+
+        summaryMap[cat.name] = catTotal;
       }
+
+      const summaryList = Object.entries(summaryMap).map(([category, importedCount]) => ({
+        category,
+        importedCount,
+        platform: mode,
+      }));
+
+      setBatchResults(summaryList);
       setStatusMsg(
-        `Sucesso: ${data.createdCount} vídeo(s) extraídos e publicados com sucesso em ${data.categoriesCount || 1} categoria(s)!`
+        `Sucesso: ${grandTotalCreated} vídeo(s) extraídos e publicados em ${catsToProcess.length} categoria(s)!`
       );
-      if (data.categorySummary) {
-        setBatchResults(data.categorySummary);
-      }
       setFeedUrl("");
       setUrlsText("");
       setConfirmed(false);
       loadAll();
-    } catch {
-      setStatusMsg("Erro de comunicação ao extrair vídeos.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setStatusMsg(`Erro durante a extração: ${msg}`);
     } finally {
       setImporting(false);
     }

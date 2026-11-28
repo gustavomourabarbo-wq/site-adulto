@@ -4,6 +4,8 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 const globalForPrisma = globalThis as unknown as {
   localPrisma: PrismaClient | undefined;
+  d1Prisma: PrismaClient | undefined;
+  lastD1: unknown;
 };
 
 function getLocalPrisma(): PrismaClient {
@@ -20,9 +22,13 @@ function resolvePrismaClient(): PrismaClient {
     const ctx = getCloudflareContext();
     const d1 = (ctx?.env as { DB?: unknown } | undefined)?.DB;
     if (d1) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const adapter = new PrismaD1(d1 as any);
-      return new PrismaClient({ adapter });
+      if (!globalForPrisma.d1Prisma || globalForPrisma.lastD1 !== d1) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const adapter = new PrismaD1(d1 as any);
+        globalForPrisma.d1Prisma = new PrismaClient({ adapter });
+        globalForPrisma.lastD1 = d1;
+      }
+      return globalForPrisma.d1Prisma;
     }
   } catch {
     // Fora do runtime Cloudflare Workers (ex: next dev, vitest, seed.ts), usa SQLite local

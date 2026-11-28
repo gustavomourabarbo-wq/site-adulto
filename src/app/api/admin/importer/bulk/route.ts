@@ -14,6 +14,7 @@ const BulkImportSchema = z.object({
   categoryId: z.string().optional().or(z.literal("")),
   mode: z.enum(["PORNHUB", "XVIDEOS", "BOTH", "FEED_URL", "URL_LIST"]).default("BOTH"),
   customKeyword: z.string().max(80).optional(),
+  pageStart: z.number().int().min(1).default(1),
   feedUrl: z.string().url().optional().or(z.literal("")),
   urlsText: z.string().optional(),
   producerName: z.string().min(2).max(120).default("Noirvé Partner Network"),
@@ -187,7 +188,8 @@ export async function POST(req: NextRequest) {
       const extracted = await extractCombinedCategoryVideos(
         keyword,
         data.maxItems,
-        data.mode as "PORNHUB" | "XVIDEOS" | "BOTH"
+        data.mode as "PORNHUB" | "XVIDEOS" | "BOTH",
+        data.pageStart
       );
 
       itemsToImport = extracted.map((ex) => ({
