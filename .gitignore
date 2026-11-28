@@ -1,9 +1,12 @@
 node_modules/
 .next/
 out/
+.open-next/
+.wrangler/
 .env
 .env.local
 prisma/dev.db
 prisma/dev.db-journal
 coverage/
 *.log
+tsconfig.tsbuildinfo

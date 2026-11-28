@@ -14,6 +14,8 @@ const serif = Cormorant_Garamond({
   variable: "--font-serif",
 });
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "NOIRVÉ — Premium Adult Streaming 18+",
   description:
