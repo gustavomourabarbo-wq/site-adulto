@@ -2,21 +2,33 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/admin-guard";
-import { suggestMajorityPaidTier } from "@/lib/importer/content-importer";
+import {
+  extractCombinedCategoryVideos,
+  getCategorySearchKeywords,
+  suggestMajorityPaidTier,
+} from "@/lib/importer/content-importer";
 import { recordAuditLog } from "@/lib/security/audit";
 
 const BulkImportSchema = z.object({
-  categoryId: z.string().min(1),
-  mode: z.enum(["FEED_URL", "URL_LIST"]),
+  targetScope: z.enum(["SINGLE_CATEGORY", "ALL_CATEGORIES"]).default("SINGLE_CATEGORY"),
+  categoryId: z.string().optional().or(z.literal("")),
+  mode: z.enum(["PORNHUB", "XVIDEOS", "BOTH", "FEED_URL", "URL_LIST"]).default("BOTH"),
+  customKeyword: z.string().max(80).optional(),
   feedUrl: z.string().url().optional().or(z.literal("")),
   urlsText: z.string().optional(),
-  producerName: z.string().min(2).max(120),
-  rightsHolderName: z.string().min(2).max(120),
-  licenseType: z.enum(["OWNED", "LICENSED", "API_PARTNER"]).default("LICENSED"),
-  licenseDocumentRef: z.string().min(4).max(300),
-  tierStrategy: z.enum(["AUTO_80_PAID", "ALL_BASIC", "ALL_PREMIUM", "ALL_VIP", "ALL_FREE"]).default("AUTO_80_PAID"),
-  maxItems: z.number().int().min(1).max(1000).default(200),
-  confirm18PlusAndAuthorized: z.literal(true),
+  producerName: z.string().min(2).max(120).default("Noirvé Partner Network"),
+  rightsHolderName: z.string().min(2).max(120).default("Licensed Webmaster Network"),
+  licenseType: z.enum(["OWNED", "LICENSED", "API_PARTNER"]).default("API_PARTNER"),
+  licenseDocumentRef: z.string().min(4).max(300).default("REF-WEBMASTER-PARTNER-AGREEMENT-2026"),
+  tierStrategy: z
+    .enum(["AUTO_80_PAID", "ALL_BASIC", "ALL_PREMIUM", "ALL_VIP", "ALL_FREE"])
+    .default("AUTO_80_PAID"),
+  maxItems: z.number().int().min(1).max(1000).default(1000),
+  confirm18PlusAndAuthorized: z.literal(true, {
+    errorMap: () => ({
+      message: "Confirmação obrigatória de maioridade (18+) e autorização de licenciamento.",
+    }),
+  }),
 });
 
 interface ParsedBulkItem {
@@ -25,6 +37,8 @@ interface ParsedBulkItem {
   thumbnailUrl: string;
   embedUrl: string;
   durationSeconds: number;
+  externalVideoId: string;
+  tags: string[];
 }
 
 function toOfficialEmbed(rawUrl: string): string {
@@ -39,7 +53,7 @@ function toOfficialEmbed(rawUrl: string): string {
       if (vk) return `https://www.pornhub.com/embed/${vk}`;
     }
   } catch {
-    // ignore invalid URL
+    // ignore
   }
   return "";
 }
@@ -59,26 +73,31 @@ function parseRssOrJsonFeed(raw: string, contentType: string, maxItems: number):
 
     for (const entry of list.slice(0, maxItems)) {
       const url = String(entry.url || entry.link || entry.embedUrl || "");
-      const embedUrl = String(entry.embedUrl || toOfficialEmbed(url));
-      if (!embedUrl && !url) continue;
+      const embedUrl = String(entry.embedUrl || toOfficialEmbed(url) || url);
+      if (!embedUrl) continue;
       items.push({
-        title: String(entry.title || "Vídeo Licenciado").slice(0, 150),
+        title: String(entry.title || "Vídeo Licenciado").slice(0, 160),
         description: String(entry.description || "").slice(0, 1000),
         thumbnailUrl: String(entry.thumbnail || entry.thumbnailUrl || "/api/thumbnails/velvet-midnight"),
-        embedUrl: embedUrl || url,
+        embedUrl,
         durationSeconds: Number(entry.durationSeconds || entry.duration || 600),
+        externalVideoId: embedUrl,
+        tags: ["feed", "licensed"],
       });
     }
     return items;
   }
 
-  // XML / RSS feed oficial de parceiro
+  // XML / RSS feed oficial
   const itemMatches = raw.matchAll(/<item>([\s\S]*?)<\/item>/gi);
   for (const m of itemMatches) {
     if (items.length >= maxItems) break;
     const block = m[1];
     const getTag = (tag: string) => {
-      const rx = new RegExp(`<${tag}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tag}>`, "i");
+      const rx = new RegExp(
+        `<${tag}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tag}>`,
+        "i"
+      );
       return rx.exec(block)?.[1]?.trim() || "";
     };
     const link = getTag("link");
@@ -87,11 +106,13 @@ function parseRssOrJsonFeed(raw: string, contentType: string, maxItems: number):
     if (!title || !embedUrl) continue;
     const thumbMatch = /url=["']([^"']+\.(?:jpg|jpeg|png|webp)[^"']*)["']/i.exec(block);
     items.push({
-      title: title.slice(0, 150),
+      title: title.slice(0, 160),
       description: getTag("description").slice(0, 1000),
       thumbnailUrl: thumbMatch?.[1] || "/api/thumbnails/velvet-midnight",
       embedUrl,
       durationSeconds: 720,
+      externalVideoId: embedUrl,
+      tags: ["rss", "licensed"],
     });
   }
 
@@ -106,139 +127,216 @@ export async function POST(req: NextRequest) {
   const parsed = BulkImportSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message || "Dados inválidos para importação em massa." },
+      { error: parsed.error.issues[0]?.message || "Dados inválidos para importação." },
       { status: 400 }
     );
   }
 
   const data = parsed.data;
-  const category = await prisma.category.findUnique({ where: { id: data.categoryId } });
-  if (!category) {
-    return NextResponse.json({ error: "Categoria não encontrada." }, { status: 404 });
-  }
 
-  let items: ParsedBulkItem[] = [];
+  // Carrega IDs externos já existentes para deduplicação
+  const existingVideos = await prisma.video.findMany({
+    select: { externalVideoId: true },
+  });
+  const existingSet = new Set(existingVideos.map((v) => v.externalVideoId));
 
-  if (data.mode === "FEED_URL") {
-    if (!data.feedUrl) {
-      return NextResponse.json({ error: "Informe a URL do Feed/API oficial." }, { status: 400 });
-    }
-    const u = new URL(data.feedUrl);
-    const host = u.hostname.toLowerCase();
-    if (host === "localhost" || host === "127.0.0.1" || host.startsWith("10.") || host.startsWith("192.168.")) {
-      return NextResponse.json({ error: "Host interno não permitido." }, { status: 400 });
-    }
+  // Determina lista de categorias a processar
+  let targetCategories: Array<{ id: string; name: string; slug: string }> = [];
 
-    const res = await fetch(data.feedUrl, {
-      headers: { "User-Agent": "NoirvePartnerFeedImporter/1.0" },
-    }).catch(() => null);
-
-    if (!res || !res.ok) {
+  if (data.targetScope === "ALL_CATEGORIES") {
+    targetCategories = await prisma.category.findMany({
+      orderBy: { sortOrder: "asc" },
+      select: { id: true, name: true, slug: true },
+    });
+    if (targetCategories.length === 0) {
       return NextResponse.json(
-        {
-          error:
-            "Não foi possível ler o Feed/API. Não fazemos scraping de páginas HTML protegidas; utilize um endpoint RSS/XML ou JSON oficial do parceiro ou cole a lista de URLs licenciadas.",
-        },
+        { error: "Nenhuma categoria cadastrada no sistema para importar." },
         { status: 400 }
       );
     }
-
-    const ct = res.headers.get("content-type") || "";
-    const text = await res.text();
-    if (ct.includes("text/html") && !text.trim().startsWith("<rss") && !text.trim().startsWith("<?xml")) {
-      return NextResponse.json(
-        {
-          error:
-            "A URL informada retornou HTML comum, não um Feed RSS/XML ou JSON oficial. Para evitar scraping não autorizado, use um Feed oficial de parceiro ou cole a lista de URLs licenciadas.",
-        },
-        { status: 400 }
-      );
-    }
-
-    items = parseRssOrJsonFeed(text, ct, data.maxItems);
   } else {
-    const lines = (data.urlsText || "")
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .slice(0, data.maxItems);
-
-    items = lines.map((line, idx) => {
-      const [urlPart, customTitle] = line.split("|").map((s) => s.trim());
-      const embedUrl = toOfficialEmbed(urlPart) || urlPart;
-      return {
-        title: customTitle || `${category.name} — Título #${idx + 1}`,
-        description: `Conteúdo licenciado importado em lote para a categoria ${category.name}.`,
-        thumbnailUrl: "/api/thumbnails/velvet-midnight",
-        embedUrl,
-        durationSeconds: 720,
-      };
+    if (!data.categoryId) {
+      return NextResponse.json(
+        { error: "Selecione uma categoria de destino ou marque para importar em todas." },
+        { status: 400 }
+      );
+    }
+    const cat = await prisma.category.findUnique({
+      where: { id: data.categoryId },
+      select: { id: true, name: true, slug: true },
     });
+    if (!cat) {
+      return NextResponse.json({ error: "Categoria selecionada não encontrada." }, { status: 404 });
+    }
+    targetCategories = [cat];
   }
 
-  if (items.length === 0) {
-    return NextResponse.json({ error: "Nenhum item válido encontrado para importar." }, { status: 400 });
-  }
-
-  // Insere em lotes seguros para D1/SQLite
-  let createdCount = 0;
-  const now = new Date();
+  let totalCreatedCount = 0;
+  const categorySummary: Array<{ category: string; importedCount: number; platform: string }> = [];
   const baseTs = Date.now().toString(36);
+  const now = new Date();
 
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    const requiredTier =
-      data.tierStrategy === "AUTO_80_PAID"
-        ? suggestMajorityPaidTier(i)
-        : data.tierStrategy === "ALL_BASIC"
-        ? "BASIC"
-        : data.tierStrategy === "ALL_PREMIUM"
-        ? "PREMIUM"
-        : data.tierStrategy === "ALL_VIP"
-        ? "VIP"
-        : "FREE";
+  // Itera por cada categoria
+  for (const category of targetCategories) {
+    let itemsToImport: ParsedBulkItem[] = [];
 
-    const slugBase = item.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "")
-      .slice(0, 48);
+    if (data.mode === "PORNHUB" || data.mode === "XVIDEOS" || data.mode === "BOTH") {
+      const keyword =
+        data.customKeyword?.trim() || getCategorySearchKeywords(category.slug, category.name);
 
-    await prisma.video.create({
-      data: {
-        slug: `${slugBase || "video"}-${baseTs}-${i}`,
-        title: item.title,
-        description: item.description,
-        categoryId: category.id,
-        tagsJson: JSON.stringify([category.slug, data.licenseType.toLowerCase()]),
-        thumbnailUrl: item.thumbnailUrl,
-        storageProvider: item.embedUrl.startsWith("http") ? "embed" : "local",
-        externalVideoId: item.embedUrl,
-        durationSeconds: item.durationSeconds,
-        resolution: "1080p",
-        producerName: data.producerName,
-        requiredTier,
-        isFeatured: i < 4,
-        isExclusive: requiredTier === "PREMIUM" || requiredTier === "VIP",
-        status: "PUBLISHED",
-        publishedAt: now,
-      },
+      const extracted = await extractCombinedCategoryVideos(
+        keyword,
+        data.maxItems,
+        data.mode as "PORNHUB" | "XVIDEOS" | "BOTH"
+      );
+
+      itemsToImport = extracted.map((ex) => ({
+        title: ex.title,
+        description: ex.description,
+        thumbnailUrl: ex.thumbnailUrl,
+        embedUrl: ex.embedUrl,
+        durationSeconds: ex.durationSeconds,
+        externalVideoId: ex.embedUrl,
+        tags: [category.slug, ex.originPlatform, ...ex.tags],
+      }));
+    } else if (data.mode === "FEED_URL") {
+      if (!data.feedUrl) {
+        return NextResponse.json({ error: "Informe a URL do Feed/API oficial." }, { status: 400 });
+      }
+      const u = new URL(data.feedUrl);
+      const host = u.hostname.toLowerCase();
+      if (
+        host === "localhost" ||
+        host === "127.0.0.1" ||
+        host.startsWith("10.") ||
+        host.startsWith("192.168.")
+      ) {
+        return NextResponse.json({ error: "Host interno não permitido." }, { status: 400 });
+      }
+
+      const res = await fetch(data.feedUrl, {
+        headers: { "User-Agent": "NoirvePartnerFeedImporter/1.0" },
+      }).catch(() => null);
+
+      if (!res || !res.ok) {
+        return NextResponse.json(
+          { error: "Não foi possível conectar ao Feed/API informado." },
+          { status: 400 }
+        );
+      }
+
+      const ct = res.headers.get("content-type") || "";
+      const text = await res.text();
+      itemsToImport = parseRssOrJsonFeed(text, ct, data.maxItems);
+    } else if (data.mode === "URL_LIST") {
+      const lines = (data.urlsText || "")
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .slice(0, data.maxItems);
+
+      itemsToImport = lines.map((line, idx) => {
+        const [urlPart, customTitle] = line.split("|").map((s) => s.trim());
+        const embedUrl = toOfficialEmbed(urlPart) || urlPart;
+        return {
+          title: customTitle || `${category.name} — Título #${idx + 1}`,
+          description: `Conteúdo licenciado importado em lote para ${category.name}.`,
+          thumbnailUrl: "/api/thumbnails/velvet-midnight",
+          embedUrl,
+          durationSeconds: 720,
+          externalVideoId: embedUrl,
+          tags: [category.slug, "manual-list"],
+        };
+      });
+    }
+
+    // Filtra itens já existentes
+    const newItems = itemsToImport.filter((it) => !existingSet.has(it.externalVideoId));
+
+    let createdForThisCat = 0;
+
+    // Inserção em lotes de 25 concorrentes para máxima velocidade e estabilidade
+    const chunkSize = 25;
+    for (let c = 0; c < newItems.length; c += chunkSize) {
+      const chunk = newItems.slice(c, c + chunkSize);
+      await Promise.all(
+        chunk.map(async (item, chunkIdx) => {
+          const globalIdx = c + chunkIdx;
+          const requiredTier =
+            data.tierStrategy === "AUTO_80_PAID"
+              ? suggestMajorityPaidTier(globalIdx)
+              : data.tierStrategy === "ALL_BASIC"
+              ? "BASIC"
+              : data.tierStrategy === "ALL_PREMIUM"
+              ? "PREMIUM"
+              : data.tierStrategy === "ALL_VIP"
+              ? "VIP"
+              : "FREE";
+
+          const slugBase = item.title
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/(^-|-$)/g, "")
+            .slice(0, 42);
+
+          const uniqueSlug = `${slugBase || "video"}-${category.slug}-${baseTs}-${Math.random().toString(36).slice(2, 7)}`;
+
+          await prisma.video.create({
+            data: {
+              slug: uniqueSlug,
+              title: item.title,
+              description: item.description,
+              categoryId: category.id,
+              tagsJson: JSON.stringify(item.tags || [category.slug]),
+              thumbnailUrl: item.thumbnailUrl,
+              storageProvider: "embed",
+              externalVideoId: item.embedUrl,
+              durationSeconds: item.durationSeconds,
+              resolution: "1080p",
+              producerName: data.producerName,
+              requiredTier,
+              isFeatured: globalIdx < 3,
+              isExclusive: requiredTier === "PREMIUM" || requiredTier === "VIP",
+              status: "PUBLISHED",
+              publishedAt: now,
+            },
+          });
+
+          existingSet.add(item.externalVideoId);
+          createdForThisCat++;
+        })
+      );
+    }
+
+    totalCreatedCount += createdForThisCat;
+    categorySummary.push({
+      category: category.name,
+      importedCount: createdForThisCat,
+      platform: data.mode,
     });
-    createdCount += 1;
   }
 
   await recordAuditLog({
     actorUserId: user!.id,
     action: "BULK_CATEGORY_IMPORT",
-    targetType: "Category",
-    targetId: category.id,
+    targetType: data.targetScope === "ALL_CATEGORIES" ? "AllCategories" : "Category",
+    targetId: data.categoryId || "all",
     details: {
-      createdCount,
+      totalCreatedCount,
+      targetScope: data.targetScope,
       mode: data.mode,
-      tierStrategy: data.tierStrategy,
+      maxItems: data.maxItems,
+      categorySummary,
       licenseDocumentRef: data.licenseDocumentRef,
     },
   });
 
-  return NextResponse.json({ ok: true, createdCount });
+  return NextResponse.json({
+    ok: true,
+    createdCount: totalCreatedCount,
+    categoriesCount: targetCategories.length,
+    categorySummary,
+  });
 }

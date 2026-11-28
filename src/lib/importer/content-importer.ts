@@ -32,6 +32,17 @@ export interface ExtractedUrlMetadata {
   warnings: string[];
 }
 
+export interface ExtractedVideoItem {
+  title: string;
+  description: string;
+  thumbnailUrl: string;
+  embedUrl: string;
+  durationSeconds: number;
+  originPlatform: "pornhub" | "xvideos";
+  externalId: string;
+  tags: string[];
+}
+
 const RESTRICTED_BYPASS_PATTERNS = [
   /login/i,
   /signin/i,
@@ -41,6 +52,64 @@ const RESTRICTED_BYPASS_PATTERNS = [
   /token=/i,
   /cookie/i,
 ];
+
+/**
+ * Converte string ou número de duração em segundos.
+ * Suporta formatos: "12:34", "1:05:20", "15 min", "45 sec" ou número inteiro.
+ */
+export function parseDurationToSeconds(duration: string | number | undefined | null): number {
+  if (typeof duration === "number") return Math.max(1, Math.round(duration));
+  if (!duration) return 600;
+
+  const raw = String(duration).trim();
+  const parts = raw.split(":").map(Number);
+  if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+    return Math.max(1, parts[0] * 60 + parts[1]);
+  }
+  if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+    return Math.max(1, parts[0] * 3600 + parts[1] * 60 + parts[2]);
+  }
+
+  const minMatch = /(\d+)\s*min/i.exec(raw);
+  if (minMatch) return Math.max(1, parseInt(minMatch[1], 10) * 60);
+
+  const secMatch = /(\d+)\s*sec/i.exec(raw);
+  if (secMatch) return Math.max(1, parseInt(secMatch[1], 10));
+
+  const parsedInt = parseInt(raw, 10);
+  return isNaN(parsedInt) || parsedInt <= 0 ? 600 : parsedInt;
+}
+
+/**
+ * Mapeamento de termos otimizados para busca de categorias no Pornhub e XVideos.
+ */
+export function getCategorySearchKeywords(slug: string, name: string): string {
+  const s = slug.toLowerCase();
+  const mappings: Record<string, string> = {
+    originals: "hd exclusive",
+    cinematic: "erotic romance",
+    "after-hours": "party night",
+    couples: "couples romantic",
+    "solo-art": "solo glamour",
+    backstage: "behind the scenes",
+    amador: "amateur",
+    amateur: "amateur",
+    casais: "couples",
+    novinhas: "18 19 college",
+    loiras: "blonde",
+    morenas: "brunette",
+    ruivas: "redhead",
+    latinas: "latina",
+    milf: "milf",
+    pov: "pov",
+    anal: "anal",
+    massagem: "massage",
+    fantasia: "cosplay fantasy",
+  };
+
+  if (mappings[s]) return mappings[s];
+  return name.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim() || slug;
+}
 
 /**
  * Sugere o tier do vídeo mantendo a maioria (80%) em planos pagos (BASIC/PREMIUM/VIP)
@@ -54,14 +123,13 @@ export function suggestMajorityPaidTier(seedIndex?: number): "FREE" | "BASIC" | 
   return "VIP"; // 20% VIP
 }
 
-function detectPlatformAndEmbed(parsed: URL): {
+export function detectPlatformAndEmbed(parsed: URL): {
   platform: "xvideos" | "pornhub" | "other";
   officialEmbedUrl: string;
 } {
   const host = parsed.hostname.toLowerCase();
 
   if (host.includes("xvideos.com")) {
-    // Ex: https://www.xvideos.com/video.abc123/titulo ou /video12345/titulo
     const match = /\/video\.?([a-z0-9]+)/i.exec(parsed.pathname);
     const id = match?.[1] || "";
     return {
@@ -71,7 +139,6 @@ function detectPlatformAndEmbed(parsed: URL): {
   }
 
   if (host.includes("pornhub.com")) {
-    // Ex: https://www.pornhub.com/view_video.php?viewkey=ph123456
     const viewkey = parsed.searchParams.get("viewkey") || "";
     return {
       platform: "pornhub",
@@ -80,6 +147,266 @@ function detectPlatformAndEmbed(parsed: URL): {
   }
 
   return { platform: "other", officialEmbedUrl: "" };
+}
+
+interface PornhubApiResponse {
+  videos?: Array<{
+    video_id?: string;
+    title?: string;
+    duration?: string | number;
+    default_thumb?: string;
+    thumb?: string;
+    views?: string | number;
+    tags?: Array<string | { tag_name?: string }>;
+    [key: string]: unknown;
+  }>;
+}
+
+/**
+ * Extrator oficial da API de Webmaster do Pornhub.
+ * Pagina de 1 a N até atingir maxItems (até 1.000 vídeos).
+ */
+export async function extractPornhubCategory(
+  searchTerm: string,
+  maxItems = 1000,
+  onProgress?: (currentCount: number) => void
+): Promise<ExtractedVideoItem[]> {
+  const items: ExtractedVideoItem[] = [];
+  const seenIds = new Set<string>();
+  const limit = Math.min(Math.max(1, maxItems), 1000);
+
+  let page = 1;
+  const maxPages = Math.ceil(limit / 25) + 5; // margem para duplicatas
+  const term = searchTerm.trim() || "amateur";
+
+  while (items.length < limit && page <= maxPages) {
+    try {
+      // Tenta primeiro como category=, se falhar ou vazio tenta como search=
+      let apiUrl = `https://www.pornhub.com/webmasters/search?category=${encodeURIComponent(term)}&page=${page}`;
+      let res = await fetch(apiUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          Accept: "application/json",
+        },
+      });
+
+      let json: PornhubApiResponse | null = null;
+      if (res.ok) {
+        try {
+          json = (await res.json()) as PornhubApiResponse;
+        } catch {
+          json = null;
+        }
+      }
+
+      if (!json || !Array.isArray(json.videos) || json.videos.length === 0) {
+        // Fallback para parâmetro search=
+        apiUrl = `https://www.pornhub.com/webmasters/search?search=${encodeURIComponent(term)}&page=${page}`;
+        res = await fetch(apiUrl, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            Accept: "application/json",
+          },
+        });
+        if (res.ok) {
+          try {
+            json = (await res.json()) as PornhubApiResponse;
+          } catch {
+            json = null;
+          }
+        }
+      }
+
+      const list = json?.videos ?? [];
+      if (list.length === 0) {
+        break; // sem mais vídeos disponíveis nessa categoria
+      }
+
+      let addedThisPage = 0;
+      for (const v of list) {
+        if (items.length >= limit) break;
+
+        const videoId = String(v.video_id || "");
+        if (!videoId || seenIds.has(videoId)) continue;
+        seenIds.add(videoId);
+
+        const title = String(v.title || "Pornhub Video").trim();
+        const durationSeconds = parseDurationToSeconds(v.duration as string | number);
+        const defaultThumb = String(v.default_thumb || v.thumb || "");
+        const thumb = defaultThumb.replace(/\\\//g, "/");
+        const embedUrl = `https://www.pornhub.com/embed/${videoId}`;
+
+        const tags: string[] = [];
+        if (Array.isArray(v.tags)) {
+          for (const t of v.tags) {
+            if (typeof t === "string") tags.push(t);
+            else if (typeof t === "object" && t !== null && "tag_name" in t) {
+              tags.push(String((t as { tag_name: string }).tag_name));
+            }
+          }
+        }
+
+        items.push({
+          title: title.slice(0, 160),
+          description: `Vídeo oficial licenciado Pornhub (${title}). Visualizações: ${v.views || "N/A"}. Duração: ${Math.round(durationSeconds / 60)} min.`,
+          thumbnailUrl: thumb || "/api/thumbnails/velvet-midnight",
+          embedUrl,
+          durationSeconds,
+          originPlatform: "pornhub",
+          externalId: videoId,
+          tags: tags.slice(0, 10),
+        });
+
+        addedThisPage++;
+      }
+
+      if (onProgress) onProgress(items.length);
+      if (addedThisPage === 0) break;
+
+      page++;
+      // Pequeno intervalo respeitoso entre requisições
+      await new Promise((r) => setTimeout(r, 80));
+    } catch {
+      break;
+    }
+  }
+
+  return items;
+}
+
+/**
+ * Extrator com paginação de categorias do XVideos.
+ * Percorre até atingir maxItems (até 1.000 vídeos).
+ */
+export async function extractXvideosCategory(
+  searchTerm: string,
+  maxItems = 1000,
+  onProgress?: (currentCount: number) => void
+): Promise<ExtractedVideoItem[]> {
+  const items: ExtractedVideoItem[] = [];
+  const seenIds = new Set<string>();
+  const limit = Math.min(Math.max(1, maxItems), 1000);
+
+  let page = 1;
+  const maxPages = Math.ceil(limit / 20) + 5;
+  const term = searchTerm.trim() || "amateur";
+
+  while (items.length < limit && page <= maxPages) {
+    try {
+      const url = `https://www.xvideos.com/?k=${encodeURIComponent(term)}&p=${page}`;
+      const res = await fetch(url, {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          Accept: "text/html,application/xhtml+xml",
+        },
+      });
+
+      if (!res.ok) break;
+
+      const html = await res.text();
+      const thumbBlocks = html.split('<div id="video_');
+      if (thumbBlocks.length <= 1) break;
+
+      let addedThisPage = 0;
+      for (let i = 1; i < thumbBlocks.length; i++) {
+        if (items.length >= limit) break;
+        const block = thumbBlocks[i];
+
+        const idMatch = /^([0-9a-zA-Z]+)/.exec(block);
+        const id = idMatch ? idMatch[1] : "";
+        if (!id || seenIds.has(id)) continue;
+        seenIds.add(id);
+
+        const titleMatch = /title="([^"]+)"/.exec(block);
+        const title = titleMatch ? titleMatch[1].trim() : "";
+        if (!title) continue;
+
+        const imgMatch = /(?:data-src|src)="([^"]+\.(?:jpg|jpeg|png|webp)[^"]*)"/.exec(block);
+        const thumbnail = imgMatch ? imgMatch[1].replace(/\\\//g, "/") : "";
+
+        const durMatch = /class="duration">([^<]+)<\/span>/.exec(block);
+        const durationStr = durMatch ? durMatch[1].trim() : "";
+        const durationSeconds = parseDurationToSeconds(durationStr);
+
+        const embedUrl = `https://www.xvideos.com/embedframe/${id}`;
+
+        items.push({
+          title: title.slice(0, 160),
+          description: `Vídeo licenciado XVideos (${title}). Duração: ${Math.round(durationSeconds / 60)} min.`,
+          thumbnailUrl: thumbnail || "/api/thumbnails/velvet-midnight",
+          embedUrl,
+          durationSeconds,
+          originPlatform: "xvideos",
+          externalId: id,
+          tags: [term, "xvideos"],
+        });
+
+        addedThisPage++;
+      }
+
+      if (onProgress) onProgress(items.length);
+      if (addedThisPage === 0) break;
+
+      page++;
+      await new Promise((r) => setTimeout(r, 80));
+    } catch {
+      break;
+    }
+  }
+
+  return items;
+}
+
+/**
+ * Extrai vídeos combinados (Pornhub, XVideos ou Ambos) até maxItems (até 1.000).
+ */
+export async function extractCombinedCategoryVideos(
+  searchTerm: string,
+  maxItems = 1000,
+  source: "PORNHUB" | "XVIDEOS" | "BOTH" = "BOTH",
+  onProgress?: (count: number) => void
+): Promise<ExtractedVideoItem[]> {
+  const target = Math.min(Math.max(1, maxItems), 1000);
+
+  if (source === "PORNHUB") {
+    return extractPornhubCategory(searchTerm, target, onProgress);
+  }
+
+  if (source === "XVIDEOS") {
+    return extractXvideosCategory(searchTerm, target, onProgress);
+  }
+
+  // BOTH: metade de cada
+  const half = Math.ceil(target / 2);
+  const [phItems, xvItems] = await Promise.all([
+    extractPornhubCategory(searchTerm, half, onProgress),
+    extractXvideosCategory(searchTerm, half, onProgress),
+  ]);
+
+  const combined = [...phItems, ...xvItems];
+
+  // Se uma das fontes retornou menos, tenta completar com a outra se necessário
+  if (combined.length < target) {
+    const missing = target - combined.length;
+    if (phItems.length >= half && xvItems.length < half) {
+      const extraPh = await extractPornhubCategory(searchTerm, half + missing, onProgress);
+      for (const item of extraPh) {
+        if (!combined.some((c) => c.embedUrl === item.embedUrl) && combined.length < target) {
+          combined.push(item);
+        }
+      }
+    } else if (xvItems.length >= half && phItems.length < half) {
+      const extraXv = await extractXvideosCategory(searchTerm, half + missing, onProgress);
+      for (const item of extraXv) {
+        if (!combined.some((c) => c.embedUrl === item.embedUrl) && combined.length < target) {
+          combined.push(item);
+        }
+      }
+    }
+  }
+
+  return combined.slice(0, target);
 }
 
 /**

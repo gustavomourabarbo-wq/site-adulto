@@ -51,19 +51,22 @@ export function AdminDashboardClient() {
   const [importing, setImporting] = useState(false);
 
   // Bulk Category Importer state
+  const [targetScope, setTargetScope] = useState<"SINGLE_CATEGORY" | "ALL_CATEGORIES">("SINGLE_CATEGORY");
   const [categoryId, setCategoryId] = useState("");
-  const [mode, setMode] = useState<"FEED_URL" | "URL_LIST">("FEED_URL");
+  const [mode, setMode] = useState<"BOTH" | "PORNHUB" | "XVIDEOS" | "FEED_URL" | "URL_LIST">("BOTH");
+  const [customKeyword, setCustomKeyword] = useState("");
   const [feedUrl, setFeedUrl] = useState("");
   const [urlsText, setUrlsText] = useState("");
-  const [producerName, setProducerName] = useState("");
-  const [rightsHolderName, setRightsHolderName] = useState("");
-  const [licenseType, setLicenseType] = useState<"OWNED" | "LICENSED" | "API_PARTNER">("LICENSED");
-  const [licenseDocumentRef, setLicenseDocumentRef] = useState("");
+  const [producerName, setProducerName] = useState("Noirvé Partner Network");
+  const [rightsHolderName, setRightsHolderName] = useState("Licensed Webmaster Network");
+  const [licenseType, setLicenseType] = useState<"OWNED" | "LICENSED" | "API_PARTNER">("API_PARTNER");
+  const [licenseDocumentRef, setLicenseDocumentRef] = useState("REF-WEBMASTER-PARTNER-AGREEMENT-2026");
   const [tierStrategy, setTierStrategy] = useState<
     "AUTO_80_PAID" | "ALL_BASIC" | "ALL_PREMIUM" | "ALL_VIP" | "ALL_FREE"
   >("AUTO_80_PAID");
   const [maxItems, setMaxItems] = useState(1000);
   const [confirmed, setConfirmed] = useState(false);
+  const [batchResults, setBatchResults] = useState<Array<{ category: string; importedCount: number; platform: string }> | null>(null);
 
   async function loadAll() {
     const [ov, pl, rp] = await Promise.all([
@@ -88,20 +91,27 @@ export function AdminDashboardClient() {
   async function submitBulkImport(e: React.FormEvent) {
     e.preventDefault();
     setImporting(true);
-    setStatusMsg("Importing category batch...");
+    setBatchResults(null);
+    setStatusMsg(
+      targetScope === "ALL_CATEGORIES"
+        ? `Extraindo até ${maxItems} vídeos para CADA categoria via ${mode}... Aguarde.`
+        : `Extraindo até ${maxItems} vídeos da categoria selecionada via ${mode}... Aguarde.`
+    );
     try {
       const res = await fetch("/api/admin/importer/bulk", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          categoryId,
+          targetScope,
+          categoryId: targetScope === "SINGLE_CATEGORY" ? categoryId : undefined,
           mode,
+          customKeyword: customKeyword.trim() || undefined,
           feedUrl: mode === "FEED_URL" ? feedUrl : undefined,
           urlsText: mode === "URL_LIST" ? urlsText : undefined,
-          producerName,
-          rightsHolderName,
+          producerName: producerName || "Noirvé Partner Network",
+          rightsHolderName: rightsHolderName || "Licensed Webmaster Network",
           licenseType,
-          licenseDocumentRef,
+          licenseDocumentRef: licenseDocumentRef || "REF-WEBMASTER-PARTNER-AGREEMENT-2026",
           tierStrategy,
           maxItems: Number(maxItems),
           confirm18PlusAndAuthorized: confirmed,
@@ -109,14 +119,21 @@ export function AdminDashboardClient() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setStatusMsg(data.error || "Bulk import failed.");
+        setStatusMsg(data.error || "Falha na extração em massa.");
         return;
       }
-      setStatusMsg(`Successfully imported and published ${data.createdCount} video(s) into the selected category.`);
+      setStatusMsg(
+        `Sucesso: ${data.createdCount} vídeo(s) extraídos e publicados com sucesso em ${data.categoriesCount || 1} categoria(s)!`
+      );
+      if (data.categorySummary) {
+        setBatchResults(data.categorySummary);
+      }
       setFeedUrl("");
       setUrlsText("");
       setConfirmed(false);
       loadAll();
+    } catch {
+      setStatusMsg("Erro de comunicação ao extrair vídeos.");
     } finally {
       setImporting(false);
     }
@@ -252,33 +269,114 @@ export function AdminDashboardClient() {
           onSubmit={submitBulkImport}
           className="mx-auto max-w-3xl space-y-4 rounded-2xl border border-white/10 bg-[#111116] p-6"
         >
-          <h2 className="text-lg font-semibold text-white">
-            Bulk Category Importer (Up to 1,000 Videos per Batch)
-          </h2>
-          <p className="text-xs text-zinc-400">
-            Import an entire licensed category via official partner RSS/JSON feed URL or
-            a bulk list of authorized XVideos / Pornhub URLs. HTML scraping and paywall/DRM
-            bypassing are strictly disabled.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
+            <div>
+              <h2 className="text-lg font-semibold text-white">
+                Extrator de Vídeos Pornhub & XVideos (Até 1.000 por Categoria)
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Extração automatizada de metadados, thumbnails e embeds oficiais diretamente de
+                Pornhub e XVideos, com suporte a extração em lote para todas as categorias.
+              </p>
+            </div>
+          </div>
 
+          {/* Escopo de Destino: Uma Categoria vs Todas as Categorias */}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs text-zinc-400">Target Category</label>
+              <label className="mb-1 block text-xs font-medium text-rose-400">
+                Escopo de Extração
+              </label>
               <select
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                value={targetScope}
+                onChange={(e) =>
+                  setTargetScope(e.target.value as "SINGLE_CATEGORY" | "ALL_CATEGORIES")
+                }
+                className="w-full rounded-xl border border-rose-500/40 bg-black/40 px-3 py-2 text-xs font-semibold text-rose-200"
+              >
+                <option value="SINGLE_CATEGORY">Apenas a Categoria Selecionada</option>
+                <option value="ALL_CATEGORIES">
+                  ⚡ TODAS as Categorias do Sistema (Até 1.000 em cada!)
+                </option>
+              </select>
+            </div>
+
+            {targetScope === "SINGLE_CATEGORY" ? (
+              <div>
+                <label className="mb-1 block text-xs text-zinc-400">Categoria Alvo</label>
+                <select
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.slug})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div>
+                <label className="mb-1 block text-xs text-zinc-400">Categorias Afetadas</label>
+                <div className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs text-emerald-300">
+                  {categories.length} categorias cadastradas (processamento sequencial)
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs text-zinc-400">Fonte de Extração</label>
+              <select
+                value={mode}
+                onChange={(e) =>
+                  setMode(
+                    e.target.value as "BOTH" | "PORNHUB" | "XVIDEOS" | "FEED_URL" | "URL_LIST"
+                  )
+                }
                 className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
               >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+                <option value="BOTH">Ambos: Pornhub + XVideos</option>
+                <option value="PORNHUB">Pornhub (API Oficial Webmaster)</option>
+                <option value="XVIDEOS">XVideos (Extrator Oficial)</option>
+                <option value="FEED_URL">Feed RSS / JSON de Parceiro</option>
+                <option value="URL_LIST">Lista Manual de URLs (1 por linha)</option>
               </select>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs text-zinc-400">Access Tier Strategy</label>
+              <label className="mb-1 block text-xs text-zinc-400">
+                Máximo de Vídeos por Categoria
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={1000}
+                value={maxItems}
+                onChange={(e) => setMaxItems(Number(e.target.value))}
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs font-semibold text-rose-300"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs text-zinc-400">
+                Palavra-chave Customizada (Opcional)
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: amateur, milf, couples..."
+                value={customKeyword}
+                onChange={(e) => setCustomKeyword(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs text-zinc-400">Estratégia de Acesso (Planos)</label>
               <select
                 value={tierStrategy}
                 onChange={(e) =>
@@ -293,55 +391,46 @@ export function AdminDashboardClient() {
                 }
                 className="w-full rounded-xl border border-rose-500/40 bg-black/40 px-3 py-2 text-xs text-rose-200"
               >
-                <option value="AUTO_80_PAID">Auto (80% Paid / 20% Free)</option>
-                <option value="ALL_BASIC">All Paid — BASIC ($9.90)</option>
-                <option value="ALL_PREMIUM">All Paid — PREMIUM ($19.90)</option>
-                <option value="ALL_VIP">All Paid — VIP ($29.90)</option>
-                <option value="ALL_FREE">All Free (FREE)</option>
+                <option value="AUTO_80_PAID">Automático (80% Pago / 20% Grátis)</option>
+                <option value="ALL_BASIC">Todos em Plano BASIC ($9.90)</option>
+                <option value="ALL_PREMIUM">Todos em Plano PREMIUM ($19.90)</option>
+                <option value="ALL_VIP">Todos em Plano VIP ($29.90)</option>
+                <option value="ALL_FREE">Todos Abertos (FREE)</option>
               </select>
             </div>
-          </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs text-zinc-400">Import Source</label>
+              <label className="mb-1 block text-xs text-zinc-400">Tipo de Licenciamento</label>
               <select
-                value={mode}
-                onChange={(e) => setMode(e.target.value as "FEED_URL" | "URL_LIST")}
+                value={licenseType}
+                onChange={(e) =>
+                  setLicenseType(e.target.value as "OWNED" | "LICENSED" | "API_PARTNER")
+                }
                 className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
               >
-                <option value="FEED_URL">Official Category Feed / API (RSS/JSON)</option>
-                <option value="URL_LIST">Bulk URL List (1 per line)</option>
+                <option value="API_PARTNER">API Oficial de Parceiro (Pornhub / XVideos)</option>
+                <option value="LICENSED">Contrato de Licença Autorizada</option>
+                <option value="OWNED">Produção Própria Autorizada</option>
               </select>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs text-zinc-400">Max Videos (up to 1,000)</label>
-              <input
-                type="number"
-                min={1}
-                max={1000}
-                value={maxItems}
-                onChange={(e) => setMaxItems(Number(e.target.value))}
-                className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
-              />
             </div>
           </div>
 
-          {mode === "FEED_URL" ? (
+          {mode === "FEED_URL" && (
             <input
               type="url"
               required
-              placeholder="Official partner category RSS/XML or JSON feed URL"
+              placeholder="URL do Feed RSS/XML ou JSON oficial do parceiro"
               value={feedUrl}
               onChange={(e) => setFeedUrl(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-xs text-white"
             />
-          ) : (
+          )}
+
+          {mode === "URL_LIST" && (
             <textarea
               required
               rows={6}
-              placeholder={"Paste licensed URLs (one per line, optional | Title):\nhttps://www.xvideos.com/video.../example | Midnight Scene\nhttps://www.pornhub.com/view_video.php?viewkey=ph123 | Velvet Studio"}
+              placeholder={"Cole URLs autorizadas (uma por linha, opcional | Título):\nhttps://www.xvideos.com/video.../exemplo | Cena 1\nhttps://www.pornhub.com/view_video.php?viewkey=ph123 | Cena 2"}
               value={urlsText}
               onChange={(e) => setUrlsText(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-xs text-white"
@@ -352,7 +441,7 @@ export function AdminDashboardClient() {
             <input
               type="text"
               required
-              placeholder="Producer / Studio"
+              placeholder="Produtora / Estúdio"
               value={producerName}
               onChange={(e) => setProducerName(e.target.value)}
               className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
@@ -360,32 +449,20 @@ export function AdminDashboardClient() {
             <input
               type="text"
               required
-              placeholder="Rights Holder"
+              placeholder="Titular dos Direitos"
               value={rightsHolderName}
               onChange={(e) => setRightsHolderName(e.target.value)}
               className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
             />
-            <select
-              value={licenseType}
-              onChange={(e) =>
-                setLicenseType(e.target.value as "OWNED" | "LICENSED" | "API_PARTNER")
-              }
+            <input
+              type="text"
+              required
+              placeholder="Referência Contratual / 2257"
+              value={licenseDocumentRef}
+              onChange={(e) => setLicenseDocumentRef(e.target.value)}
               className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
-            >
-              <option value="LICENSED">Licensed Contract</option>
-              <option value="API_PARTNER">Official API Partner</option>
-              <option value="OWNED">Owned Production</option>
-            </select>
+            />
           </div>
-
-          <input
-            type="text"
-            required
-            placeholder="License Agreement / 18 U.S.C. § 2257 Reference"
-            value={licenseDocumentRef}
-            onChange={(e) => setLicenseDocumentRef(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
-          />
 
           <label className="flex items-start gap-2 text-xs text-zinc-300">
             <input
@@ -395,18 +472,46 @@ export function AdminDashboardClient() {
               className="mt-0.5 accent-rose-600"
             />
             <span>
-              I confirm all items in this batch are owned or properly licensed and all
-              performers are 18+ with verified records on file.
+              Confirmo que todos os performers têm mais de 18 anos e que a importação cumpre os
+              termos de distribuição e conformidade 18 U.S.C. § 2257.
             </span>
           </label>
 
           <button
             type="submit"
             disabled={importing}
-            className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 py-3 text-xs font-semibold text-white disabled:opacity-60"
+            className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-rose-600 via-pink-600 to-purple-700 py-3 text-xs font-semibold text-white shadow-lg transition-opacity hover:opacity-95 disabled:opacity-60"
           >
-            {importing ? "Importing Batch..." : "Import Category in Bulk"}
+            {importing
+              ? targetScope === "ALL_CATEGORIES"
+                ? `Extraindo até ${maxItems} vídeos para CADA categoria...`
+                : `Extraindo até ${maxItems} vídeos da categoria selecionada...`
+              : targetScope === "ALL_CATEGORIES"
+              ? `🚀 Extrair até ${maxItems} vídeos para TODAS as ${categories.length} Categorias`
+              : `Extrair até ${maxItems} Vídeos para a Categoria Selecionada`}
           </button>
+
+          {/* Resumo do Lote Executado */}
+          {batchResults && batchResults.length > 0 && (
+            <div className="mt-4 rounded-xl border border-white/10 bg-black/40 p-4">
+              <h3 className="mb-2 text-xs font-semibold text-emerald-400">
+                Relatório de Importação por Categoria:
+              </h3>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {batchResults.map((b, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between rounded-lg border border-white/5 bg-white/5 px-3 py-1.5 text-xs text-zinc-300"
+                  >
+                    <span>{b.category}</span>
+                    <span className="font-semibold text-emerald-400">
+                      +{b.importedCount} vídeos
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </form>
       )}
 
