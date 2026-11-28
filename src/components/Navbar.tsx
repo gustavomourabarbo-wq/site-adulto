@@ -376,7 +376,7 @@ export function Navbar({
                     <div className="flex items-center gap-2">
                       <Folder className="h-4 w-4 text-[#ff9000]" />
                       <h3 className="font-sans text-xs sm:text-sm font-black uppercase tracking-wider text-white">
-                        Explorar Categorias ({filteredCategories.length})
+                        Categorias Disponíveis ({filteredCategories.length})
                       </h3>
                     </div>
                     <button
@@ -393,11 +393,10 @@ export function Navbar({
                       <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-400" />
                       <input
                         type="text"
-                        placeholder="Buscar categoria..."
+                        placeholder="Filtrar por nome..."
                         value={categorySearch}
                         onChange={(e) => setCategorySearch(e.target.value)}
                         className="w-full rounded-full border border-[#333333] bg-[#1a1a1a] py-1.5 pr-3 pl-8 text-xs text-white placeholder-zinc-500 outline-none focus:border-[#ff9000]"
-                        autoFocus
                       />
                     </div>
                     <button
@@ -410,7 +409,30 @@ export function Navbar({
                   </div>
                 </div>
 
-                <div className="mt-3 sm:mt-4 max-h-72 overflow-y-auto pr-1 sm:pr-2">
+                {/* Categorias Mais Populares no Topo */}
+                {!categorySearch && topTags.length > 0 && (
+                  <div className="mt-3 pb-3 border-b border-[#1f1f1f]">
+                    <div className="flex items-center gap-1.5 mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                      <Flame className="h-3.5 w-3.5 text-[#ff9000]" />
+                      <span>Mais Populares</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {topTags.map((t) => (
+                        <Link
+                          key={t.slug}
+                          href={`/catalog?category=${t.slug}`}
+                          onClick={() => setCategoriesOpen(false)}
+                          className="rounded-md border border-[#ff9000]/40 bg-[#ff9000]/10 px-2.5 py-1 text-[11px] font-bold text-[#ff9000] hover:bg-[#ff9000] hover:text-black transition"
+                        >
+                          🔥 {t.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Todas as Categorias */}
+                <div className="mt-3 max-h-72 overflow-y-auto pr-1 sm:pr-2 custom-scrollbar">
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 sm:gap-2">
                     {filteredCategories.map((c) => (
                       <Link
@@ -426,13 +448,13 @@ export function Navbar({
                 </div>
 
                 <div className="mt-3 sm:mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between border-t border-[#222222] pt-3 text-[10px] sm:text-[11px] text-zinc-400 gap-1.5 sm:gap-0">
-                  <span>Clique em qualquer categoria para filtrar os vídeos correspondentes.</span>
+                  <span>Clique em qualquer categoria para abrir os vídeos correspondentes.</span>
                   <Link
-                    href="/catalog"
+                    href="/categories"
                     onClick={() => setCategoriesOpen(false)}
                     className="font-bold text-[#ff9000] hover:underline uppercase tracking-wide"
                   >
-                    Ver Todas no Catálogo Geral →
+                    Ver Diretório Completo A-Z (/categories) →
                   </Link>
                 </div>
               </div>

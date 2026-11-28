@@ -217,10 +217,11 @@ export async function extractPornhubCategory(
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
           Accept: "application/json",
         },
-      });
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => null);
 
       let json: PornhubApiResponse | null = null;
-      if (res.ok) {
+      if (res && res.ok) {
         try {
           json = (await res.json()) as PornhubApiResponse;
         } catch {
@@ -236,8 +237,9 @@ export async function extractPornhubCategory(
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
             Accept: "application/json",
           },
-        });
-        if (res.ok) {
+          signal: AbortSignal.timeout(5000),
+        }).catch(() => null);
+        if (res && res.ok) {
           try {
             json = (await res.json()) as PornhubApiResponse;
           } catch {
@@ -338,9 +340,10 @@ export async function extractXvideosCategory(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
           Accept: "text/html,application/xhtml+xml",
         },
-      });
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => null);
 
-      if (!res.ok) break;
+      if (!res || !res.ok) break;
 
       const html = await res.text();
       const thumbBlocks = html.split('<div id="video_');

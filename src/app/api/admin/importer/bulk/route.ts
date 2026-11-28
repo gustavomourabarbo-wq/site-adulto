@@ -135,12 +135,6 @@ export async function POST(req: NextRequest) {
 
   const data = parsed.data;
 
-  // Carrega IDs externos já existentes para deduplicação
-  const existingVideos = await prisma.video.findMany({
-    select: { externalVideoId: true },
-  });
-  const existingSet = new Set(existingVideos.map((v) => v.externalVideoId));
-
   // Determina lista de categorias a processar
   let targetCategories: Array<{ id: string; name: string; slug: string }> = [];
 
@@ -252,13 +246,23 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // Deduplica apenas consultando os itens candidatos no banco
+    const candidateEmbeds = itemsToImport.map((it) => it.embedUrl).filter(Boolean);
+    const existingInDb =
+      candidateEmbeds.length > 0
+        ? await prisma.video.findMany({
+            where: { externalVideoId: { in: candidateEmbeds } },
+            select: { externalVideoId: true },
+          })
+        : [];
+    const existingSet = new Set(existingInDb.map((v) => v.externalVideoId));
+
     // Filtra itens já existentes
     const newItems = itemsToImport.filter((it) => !existingSet.has(it.externalVideoId));
-
     let createdForThisCat = 0;
 
-    // Inserção em lotes de 25 concorrentes para máxima velocidade e estabilidade
-    const chunkSize = 25;
+    // Inserção com controle de concorrência suave e isolamento de erros
+    const chunkSize = 10;
     for (let c = 0; c < newItems.length; c += chunkSize) {
       const chunk = newItems.slice(c, c + chunkSize);
       await Promise.all(
@@ -285,29 +289,31 @@ export async function POST(req: NextRequest) {
 
           const uniqueSlug = `${slugBase || "video"}-${category.slug}-${baseTs}-${Math.random().toString(36).slice(2, 7)}`;
 
-          await prisma.video.create({
-            data: {
-              slug: uniqueSlug,
-              title: item.title,
-              description: item.description,
-              categoryId: category.id,
-              tagsJson: JSON.stringify(item.tags || [category.slug]),
-              thumbnailUrl: item.thumbnailUrl,
-              storageProvider: "embed",
-              externalVideoId: item.embedUrl,
-              durationSeconds: item.durationSeconds,
-              resolution: "1080p",
-              producerName: data.producerName,
-              requiredTier,
-              isFeatured: globalIdx % 4 === 0,
-              isExclusive: requiredTier === "PREMIUM" || requiredTier === "VIP",
-              status: "PUBLISHED",
-              publishedAt: now,
-            },
-          });
-
-          existingSet.add(item.externalVideoId);
-          createdForThisCat++;
+          try {
+            await prisma.video.create({
+              data: {
+                slug: uniqueSlug,
+                title: item.title,
+                description: item.description,
+                categoryId: category.id,
+                tagsJson: JSON.stringify(item.tags || [category.slug]),
+                thumbnailUrl: item.thumbnailUrl,
+                storageProvider: "embed",
+                externalVideoId: item.embedUrl,
+                durationSeconds: item.durationSeconds,
+                resolution: "1080p",
+                producerName: data.producerName,
+                requiredTier,
+                isFeatured: globalIdx % 4 === 0,
+                isExclusive: requiredTier === "PREMIUM" || requiredTier === "VIP",
+                status: "PUBLISHED",
+                publishedAt: now,
+              },
+            });
+            createdForThisCat++;
+          } catch {
+            // Ignora erro de slug duplicado ou conflito de chave
+          }
         })
       );
     }

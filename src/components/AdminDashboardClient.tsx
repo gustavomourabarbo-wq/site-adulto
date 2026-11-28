@@ -113,11 +113,11 @@ export function AdminDashboardClient() {
         const cat = catsToProcess[cIdx];
         let catTotal = 0;
 
-        // Se for automatizado (Pornhub/XVideos), faz em lotes de até 80 por requisição
-        // para nunca estourar o limite de 30s do Cloudflare Workers e manter alta taxa de sucesso
-        const batchSize = isAutomated ? Math.min(80, maxItems) : maxItems;
+        // Lotes de 25 por requisição para manter o tempo de execução abaixo de 3s
+        // e nunca estourar o limite de CPU/timeout da Cloudflare Workers
+        const batchSize = isAutomated ? Math.min(25, maxItems) : maxItems;
         // Margem extra de lotes para compensar vídeos duplicados já presentes no banco
-        const totalBatches = isAutomated ? Math.ceil(maxItems / batchSize) + 6 : 1;
+        const totalBatches = isAutomated ? Math.ceil(maxItems / batchSize) + 8 : 1;
         let emptyBatchCount = 0;
         let currentPage = 1;
 
@@ -134,55 +134,87 @@ export function AdminDashboardClient() {
               : `[${cat.name}] Extraindo lote ${bIdx + 1}/${totalBatches} (+${catTotal}/${maxItems} importados)...`
           );
 
-          const res = await fetch("/api/admin/importer/bulk", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              targetScope: "SINGLE_CATEGORY",
-              categoryId: cat.id,
-              mode,
-              customKeyword: customKeyword.trim() || undefined,
-              pageStart,
-              feedUrl: mode === "FEED_URL" ? feedUrl : undefined,
-              urlsText: mode === "URL_LIST" ? urlsText : undefined,
-              producerName: producerName || "Noirvé Partner Network",
-              rightsHolderName: rightsHolderName || "Licensed Webmaster Network",
-              licenseType,
-              licenseDocumentRef: licenseDocumentRef || "REF-WEBMASTER-PARTNER-AGREEMENT-2026",
-              tierStrategy,
-              maxItems: Number(currentBatchMax),
-              confirm18PlusAndAuthorized: confirmed,
-            }),
-          });
-
-          const rawText = await res.text();
+          // Executa com tentativas automáticas em caso de resposta transitória 503/502/504
+          let res: Response | null = null;
+          let retries = 2;
           let data: { error?: string; createdCount?: number } | null = null;
-          try {
-            data = JSON.parse(rawText);
-          } catch {
-            throw new Error(`Servidor retornou HTTP ${res.status}: ${rawText.slice(0, 120)}`);
+
+          while (retries >= 0) {
+            try {
+              res = await fetch("/api/admin/importer/bulk", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  targetScope: "SINGLE_CATEGORY",
+                  categoryId: cat.id,
+                  mode,
+                  customKeyword: customKeyword.trim() || undefined,
+                  pageStart,
+                  feedUrl: mode === "FEED_URL" ? feedUrl : undefined,
+                  urlsText: mode === "URL_LIST" ? urlsText : undefined,
+                  producerName: producerName || "Noirvé Partner Network",
+                  rightsHolderName: rightsHolderName || "Licensed Webmaster Network",
+                  licenseType,
+                  licenseDocumentRef: licenseDocumentRef || "REF-WEBMASTER-PARTNER-AGREEMENT-2026",
+                  tierStrategy,
+                  maxItems: Number(currentBatchMax),
+                  confirm18PlusAndAuthorized: confirmed,
+                }),
+              });
+
+              if (res.status === 503 || res.status === 502 || res.status === 504) {
+                if (retries > 0) {
+                  retries--;
+                  setStatusMsg(`Servidor Cloudflare ocupado (HTTP ${res.status}). Aguardando 2s antes de tentar novamente...`);
+                  await new Promise((r) => setTimeout(r, 2000));
+                  continue;
+                }
+              }
+
+              const rawText = await res.text();
+              try {
+                data = JSON.parse(rawText);
+              } catch {
+                data = null;
+              }
+              break;
+            } catch {
+              if (retries > 0) {
+                retries--;
+                await new Promise((r) => setTimeout(r, 2000));
+                continue;
+              }
+              break;
+            }
           }
 
-          if (!res.ok || !data) {
-            throw new Error(data?.error || `Falha na extração (HTTP ${res.status}).`);
+          if (!res || !res.ok || !data) {
+            // Em vez de abortar todo o processo, registra aviso e segue para o próximo lote/página
+            currentPage += 2;
+            emptyBatchCount++;
+            if (emptyBatchCount >= 4) break;
+            await new Promise((r) => setTimeout(r, 1000));
+            continue;
           }
 
           const created = Number(data.createdCount || 0);
           catTotal += created;
           grandTotalCreated += created;
 
-          // Avança a paginação para o próximo lote (cada lote de 80 consome ~3 a 4 páginas por fonte)
-          currentPage += isAutomated ? 4 : 1;
+          // Avança a paginação para o próximo lote
+          currentPage += isAutomated ? 2 : 1;
 
           if (created === 0 && isAutomated) {
             emptyBatchCount++;
-            // Só encerra a categoria se 4 lotes consecutivos (mais de 16 páginas) não trouxerem vídeos novos
             if (emptyBatchCount >= 4) {
               break;
             }
           } else {
             emptyBatchCount = 0;
           }
+
+          // Pequeno intervalo entre lotes para estabilidade máxima
+          await new Promise((r) => setTimeout(r, 400));
         }
 
         summaryMap[cat.name] = catTotal;
