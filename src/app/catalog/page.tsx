@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { VideoCard } from "@/components/VideoCard";
+import { CategoriesMenu } from "@/components/CategoriesMenu";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,11 @@ export default async function CatalogPage({
   const sort = sp.sort || "recent";
   const tier = sp.tier?.toUpperCase() || "";
 
-  const where: Record<string, unknown> = { status: "PUBLISHED" };
+  // Filtra apenas vídeos publicados com streaming oficial (embed) funcional
+  const where: Record<string, unknown> = {
+    status: "PUBLISHED",
+    storageProvider: "embed",
+  };
   if (categorySlug !== "all") where.category = { slug: categorySlug };
   if (["FREE", "BASIC", "PREMIUM", "VIP"].includes(tier)) where.requiredTier = tier;
   if (sort === "exclusive") where.isExclusive = true;
@@ -105,6 +110,11 @@ export default async function CatalogPage({
             </Link>
           )}
         </form>
+      </div>
+
+      {/* Menu Expansível de Categorias (abre ao clicar) */}
+      <div className="mb-8">
+        <CategoriesMenu categories={categories} />
       </div>
 
       {videos.length === 0 ? (

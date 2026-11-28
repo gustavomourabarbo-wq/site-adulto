@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Plus_Jakarta_Sans, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import { AGE_COOKIE_NAME, getCurrentUser } from "@/lib/auth/session";
+import { prisma } from "@/lib/db";
 import { AgeGateModal } from "@/components/AgeGateModal";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -29,11 +30,25 @@ export default async function RootLayout({
 }) {
   const cookieStore = await cookies();
   const ageVerified = cookieStore.get(AGE_COOKIE_NAME)?.value === "true";
-  const user = await getCurrentUser();
+
+  let user = null;
+  let categories: Array<{ id: string; name: string; slug: string }> = [];
+
+  try {
+    [user, categories] = await Promise.all([
+      getCurrentUser(),
+      prisma.category.findMany({
+        orderBy: { sortOrder: "asc" },
+        select: { id: true, name: true, slug: true },
+      }),
+    ]);
+  } catch {
+    // Fallback se DB não responder
+  }
 
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable}`}>
-      <body className="font-sans antialiased selection:bg-rose-600 selection:text-white">
+      <body className="font-sans antialiased selection:bg-[#ff9000] selection:text-black bg-black text-white">
         <AgeGateModal initialVerified={ageVerified} />
         <Navbar
           user={
@@ -46,6 +61,7 @@ export default async function RootLayout({
                 }
               : null
           }
+          categories={categories}
         />
         <main className="min-h-[75vh]">{children}</main>
         <Footer />
