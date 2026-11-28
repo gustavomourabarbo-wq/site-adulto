@@ -62,14 +62,14 @@ export default async function HomePage() {
           <div className="max-w-3xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-950/40 px-3.5 py-1 text-xs font-semibold tracking-widest text-rose-300 uppercase">
               <Sparkles className="h-3.5 w-3.5" />
-              Streaming Internacional 4K • 18+
+              Global 4K Streaming • 18+
             </span>
             <h1 className="mt-6 font-serif text-4xl leading-tight font-semibold text-white sm:text-6xl">
-              Cinema íntimo com estética editorial e privacidade absoluta.
+              Intimate cinema with editorial aesthetics and total privacy.
             </h1>
             <p className="mt-5 text-base leading-relaxed text-zinc-400 sm:text-lg">
-              Catálogo curado de produções autorais e licenciadas em 4K, streaming HLS
-              protegido por URLs temporárias e cobrança internacional discreta.
+              Curated catalog of original and licensed 4K productions, protected HLS
+              streaming via signed temporary URLs, and discreet international billing.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
@@ -77,13 +77,13 @@ export default async function HomePage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-rose-950/50 transition hover:brightness-110"
               >
                 <Play className="h-4 w-4 fill-current" />
-                Explorar Catálogo
+                Explore Catalog
               </Link>
               <Link
                 href="/#planos"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-zinc-200 transition hover:bg-white/10"
               >
-                Ver Planos a partir de US$ 9,90
+                View Plans from US$ 9.90/mo
               </Link>
             </div>
           </div>
@@ -97,7 +97,7 @@ export default async function HomePage() {
             href="/catalog"
             className="rounded-full border border-rose-500/40 bg-rose-600/15 px-4 py-1.5 text-xs font-semibold text-rose-200"
           >
-            Todas as Categorias
+            All Categories
           </Link>
           {categories.map((cat) => (
             <Link
@@ -115,10 +115,10 @@ export default async function HomePage() {
       <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="font-serif text-2xl font-semibold text-white">
-            Destaques da Curadoria
+            Featured Releases
           </h2>
           <Link href="/catalog?sort=popular" className="text-xs font-semibold text-rose-400 hover:text-rose-300">
-            Ver mais populares →
+            Most popular →
           </Link>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -132,10 +132,10 @@ export default async function HomePage() {
       <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="font-serif text-2xl font-semibold text-white">
-            Recém-Publicados
+            Recently Published
           </h2>
           <Link href="/catalog" className="text-xs font-semibold text-rose-400 hover:text-rose-300">
-            Catálogo completo →
+            Full catalog →
           </Link>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -151,27 +151,27 @@ export default async function HomePage() {
           <div className="flex gap-4">
             <Tv className="h-8 w-8 shrink-0 text-rose-500" />
             <div>
-              <h3 className="text-sm font-semibold text-white">Streaming HLS 4K</h3>
+              <h3 className="text-sm font-semibold text-white">4K HLS Streaming</h3>
               <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                Entrega adaptativa sem travamentos com URLs temporárias assinadas por sessão.
+                Smooth adaptive delivery with per-session signed temporary URLs.
               </p>
             </div>
           </div>
           <div className="flex gap-4">
             <Lock className="h-8 w-8 shrink-0 text-purple-400" />
             <div>
-              <h3 className="text-sm font-semibold text-white">Privacidade &amp; LGPD</h3>
+              <h3 className="text-sm font-semibold text-white">Privacy &amp; Discreet Billing</h3>
               <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                Zero armazenamento de dados de cartão e exclusão total de conta a qualquer momento.
+                Zero card storage on our servers and one-click account deletion anytime.
               </p>
             </div>
           </div>
           <div className="flex gap-4">
             <ShieldCheck className="h-8 w-8 shrink-0 text-emerald-400" />
             <div>
-              <h3 className="text-sm font-semibold text-white">100% Verificado 18+</h3>
+              <h3 className="text-sm font-semibold text-white">100% Verified 18+</h3>
               <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                Todos os títulos passam por auditoria de licenciamento e registro de maioridade.
+                Every title passes licensing audit and 18 U.S.C. § 2257 age verification.
               </p>
             </div>
           </div>

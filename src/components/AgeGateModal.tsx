@@ -29,17 +29,17 @@ export function AgeGateModal({ initialVerified }: { initialVerified: boolean }) 
         <div className="mb-5 flex items-center gap-3 text-rose-500">
           <ShieldAlert className="h-7 w-7" />
           <span className="text-xs font-semibold tracking-[0.25em] uppercase">
-            Verificação Obrigatória 18+
+            Mandatory 18+ Verification
           </span>
         </div>
         <h2 className="mb-3 font-serif text-3xl font-semibold text-white">
-          Conteúdo Exclusivo para Adultos
+          Adults-Only Exclusive Content
         </h2>
         <p className="mb-6 text-sm leading-relaxed text-zinc-400">
-          A plataforma <strong className="text-zinc-200">NOIRVÉ</strong> contém material
-          destinado exclusivamente a maiores de <strong>18 anos</strong> (ou maioridade
-          legal em sua jurisdição). Todos os participantes retratados possuem
-          documentação verificada de idade e autorização expressa.
+          <strong className="text-zinc-200">NOIRVÉ</strong> contains sexually explicit
+          material intended strictly for adults aged <strong>18 years or older</strong>{" "}
+          (or the age of majority in your jurisdiction). All performers depicted have
+          verified age documentation and written consent on file.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">
           <button
@@ -47,13 +47,13 @@ export function AgeGateModal({ initialVerified }: { initialVerified: boolean }) 
             disabled={loading}
             className="flex-1 cursor-pointer rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
           >
-            {loading ? "Confirmando..." : "Tenho 18 anos ou mais — Entrar"}
+            {loading ? "Confirming..." : "I am 18 or older — Enter"}
           </button>
           <button
             onClick={handleDecline}
             className="cursor-pointer rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-medium text-zinc-300 transition hover:bg-white/10"
           >
-            Sair
+            Exit
           </button>
         </div>
       </div>

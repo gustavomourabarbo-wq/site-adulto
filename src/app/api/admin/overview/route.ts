@@ -16,6 +16,7 @@ export async function GET() {
     publishedVideos,
     pendingImports,
     openReports,
+    categories,
   ] = await Promise.all([
     prisma.user.count({ where: { isDeleted: false } }),
     prisma.subscription.findMany({
@@ -29,6 +30,7 @@ export async function GET() {
     prisma.video.count({ where: { status: "PUBLISHED" } }),
     prisma.contentImportJob.count({ where: { status: "PENDING_REVIEW" } }),
     prisma.contentReport.count({ where: { status: { in: ["OPEN", "UNDER_REVIEW"] } } }),
+    prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
 
   const mrrCents = activeSubscriptions.reduce((acc, sub) => {
@@ -54,5 +56,6 @@ export async function GET() {
       pendingImports,
       openReports,
     },
+    categories,
   });
 }

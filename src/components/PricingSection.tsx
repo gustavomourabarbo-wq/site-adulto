@@ -79,14 +79,14 @@ export function PricingSection({
       <div className="mb-10 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-semibold tracking-wider text-rose-300 uppercase">
           <Crown className="h-3.5 w-3.5" />
-          Assinaturas Globais
+          Global Memberships
         </span>
         <h2 className="mt-4 font-serif text-3xl font-semibold text-white sm:text-4xl">
-          Escolha sua Experiência Noirvé
+          Choose Your Noirvé Experience
         </h2>
         <p className="mx-auto mt-2 max-w-2xl text-sm text-zinc-400">
-          Cobrança internacional discreta em USD, EUR ou BRL. Cancele a qualquer momento na
-          sua conta.
+          Discreet international billing in USD, EUR, or BRL. Cancel anytime from your
+          account dashboard.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
@@ -97,7 +97,7 @@ export function PricingSection({
                 cycle === "MONTHLY" ? "bg-rose-600 text-white" : "text-zinc-400 hover:text-white"
               }`}
             >
-              Mensal
+              Monthly
             </button>
             <button
               onClick={() => setCycle("ANNUAL")}
@@ -105,27 +105,27 @@ export function PricingSection({
                 cycle === "ANNUAL" ? "bg-rose-600 text-white" : "text-zinc-400 hover:text-white"
               }`}
             >
-              Anual (2 meses grátis)
+              Annual (2 months free)
             </button>
           </div>
 
           <select
             value={currency}
             onChange={(e) => setCurrency(e.target.value as "USD" | "EUR" | "BRL")}
-            aria-label="Moeda"
+            aria-label="Currency"
             className="rounded-xl border border-white/10 bg-[#111116] px-3 py-2 text-xs text-zinc-200 outline-none"
           >
-            <option value="USD">USD (Dólar)</option>
+            <option value="USD">USD (US Dollar)</option>
             <option value="EUR">EUR (Euro)</option>
-            <option value="BRL">BRL (Real aprox.)</option>
+            <option value="BRL">BRL (Brazilian Real)</option>
           </select>
 
           <input
             type="text"
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value)}
-            placeholder="Cupom (ex: NOIRVE20)"
-            className="w-44 rounded-xl border border-white/10 bg-[#111116] px-3 py-2 text-xs text-zinc-200 placeholder-zinc-500 outline-none focus:border-rose-500"
+            placeholder="Promo code (e.g. NOIRVE20)"
+            className="w-48 rounded-xl border border-white/10 bg-[#111116] px-3 py-2 text-xs text-zinc-200 placeholder-zinc-500 outline-none focus:border-rose-500"
           />
         </div>
         {error && <p className="mt-3 text-sm text-rose-400">{error}</p>}
@@ -150,7 +150,7 @@ export function PricingSection({
               {isHighlight && (
                 <span className="absolute -top-3 right-6 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-rose-600 to-purple-600 px-3 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase">
                   <Sparkles className="h-3 w-3" />
-                  Mais Popular
+                  Most Popular
                 </span>
               )}
 
@@ -163,7 +163,7 @@ export function PricingSection({
                     {formatPrice(priceCents)}
                   </span>
                   <span className="text-xs text-zinc-400">
-                    / {cycle === "ANNUAL" ? "ano" : "mês"}
+                    / {cycle === "ANNUAL" ? "year" : "month"}
                   </span>
                 </div>
 
@@ -186,7 +186,7 @@ export function PricingSection({
                     : "border border-white/15 bg-white/5 text-white hover:bg-white/10"
                 }`}
               >
-                {loadingSlug === plan.slug ? "Redirecionando..." : `Assinar ${plan.name}`}
+                {loadingSlug === plan.slug ? "Redirecting..." : `Subscribe ${plan.name}`}
               </button>
             </div>
           );

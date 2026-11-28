@@ -15,9 +15,9 @@ const serif = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "NOIRVÉ — Streaming Adulto Premium 18+",
+  title: "NOIRVÉ — Premium Adult Streaming 18+",
   description:
-    "Plataforma internacional de cinema adulto premium por assinatura. Acesso exclusivo para maiores de 18 anos.",
+    "International subscription-based adult cinema platform. Strictly for adults 18+.",
 };
 
 export default async function RootLayout({
@@ -30,7 +30,7 @@ export default async function RootLayout({
   const user = await getCurrentUser();
 
   return (
-    <html lang="pt-BR" className={`${sans.variable} ${serif.variable}`}>
+    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
       <body className="font-sans antialiased selection:bg-rose-600 selection:text-white">
         <AgeGateModal initialVerified={ageVerified} />
         <Navbar

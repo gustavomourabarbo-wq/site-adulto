@@ -42,7 +42,7 @@ export default async function WatchPage({
             <span>•</span>
             <span>{video.resolution}</span>
             <span>•</span>
-            <span>{video.viewsCount.toLocaleString("pt-BR")} visualizações</span>
+            <span>{video.viewsCount.toLocaleString("en-US")} views</span>
           </div>
           <h1 className="mt-2 font-serif text-3xl font-semibold text-white">
             {video.title}
@@ -51,21 +51,21 @@ export default async function WatchPage({
             {video.description}
           </p>
           <p className="mt-3 text-xs text-zinc-400">
-            Produtor / Estúdio: <strong className="text-zinc-200">{video.producerName}</strong>
+            Producer / Studio: <strong className="text-zinc-200">{video.producerName}</strong>
           </p>
         </div>
 
         <div className="flex shrink-0 flex-col gap-2">
           <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-300">
             <ShieldCheck className="h-4 w-4" />
-            Elenco 18+ Verificado (§ 2257)
+            18+ Verified Cast (§ 2257)
           </div>
           <Link
             href={`/report?videoId=${video.id}`}
             className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-zinc-300 hover:bg-white/10"
           >
             <Flag className="h-3.5 w-3.5" />
-            Denunciar / Remoção
+            Report / Takedown
           </Link>
         </div>
       </div>

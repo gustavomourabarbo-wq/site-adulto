@@ -66,7 +66,7 @@ export function VideoPlayerClient({
 
       {state === "loading" && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm text-zinc-300">
-          Validando URL temporária protegida...
+          Validating protected temporary stream URL...
         </div>
       )}
 
@@ -76,7 +76,7 @@ export function VideoPlayerClient({
             <Lock className="h-6 w-6" />
           </div>
           <h2 className="font-serif text-2xl font-semibold text-white">
-            Conteúdo Exclusivo ({requiredTier})
+            Exclusive Content ({requiredTier})
           </h2>
           <p className="mt-2 max-w-md text-xs text-zinc-300">{errorMsg}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
@@ -84,13 +84,13 @@ export function VideoPlayerClient({
               href="/#planos"
               className="rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-5 py-2.5 text-xs font-semibold text-white"
             >
-              Assinar Plano {requiredTier}
+              Subscribe to {requiredTier} Plan
             </Link>
             <Link
               href="/login"
               className="rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-xs font-semibold text-zinc-200"
             >
-              Já sou assinante
+              Already a member? Sign in
             </Link>
           </div>
         </div>

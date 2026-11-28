@@ -37,16 +37,16 @@ export function Navbar({ user }: { user: NavUser | null }) {
 
           <nav className="hidden items-center gap-6 text-sm text-zinc-300 md:flex">
             <Link href="/" className="transition hover:text-white">
-              Início
+              Home
             </Link>
             <Link href="/catalog" className="transition hover:text-white">
-              Catálogo
+              Catalog
             </Link>
             <Link href="/#planos" className="transition hover:text-white">
-              Planos
+              Plans
             </Link>
             <Link href="/legal/compliance" className="transition hover:text-white">
-              18+ &amp; Licenças
+              18+ &amp; Compliance
             </Link>
           </nav>
         </div>
@@ -60,7 +60,7 @@ export function Navbar({ user }: { user: NavUser | null }) {
                   className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/40 bg-purple-950/40 px-3 py-1.5 text-xs font-semibold text-purple-200 transition hover:bg-purple-900/50"
                 >
                   <Shield className="h-3.5 w-3.5" />
-                  Painel Admin
+                  Admin Panel
                 </Link>
               )}
               <Link
@@ -80,7 +80,7 @@ export function Navbar({ user }: { user: NavUser | null }) {
               <button
                 onClick={handleLogout}
                 className="cursor-pointer rounded-lg p-2 text-zinc-400 transition hover:bg-white/5 hover:text-white"
-                title="Sair"
+                title="Sign out"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -91,13 +91,13 @@ export function Navbar({ user }: { user: NavUser | null }) {
                 href="/login"
                 className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-300 transition hover:text-white"
               >
-                Entrar
+                Sign In
               </Link>
               <Link
                 href="/register"
                 className="rounded-lg bg-gradient-to-r from-rose-600 to-purple-700 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-rose-950/50 transition hover:brightness-110"
               >
-                Criar Conta
+                Join Free
               </Link>
             </>
           )}
@@ -106,7 +106,7 @@ export function Navbar({ user }: { user: NavUser | null }) {
         <button
           onClick={() => setOpen(!open)}
           className="cursor-pointer rounded-lg p-2 text-zinc-300 md:hidden"
-          aria-label="Abrir menu"
+          aria-label="Toggle menu"
         >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -116,26 +116,26 @@ export function Navbar({ user }: { user: NavUser | null }) {
         <div className="border-t border-white/10 bg-[#0b0b10] px-4 py-4 md:hidden">
           <div className="flex flex-col gap-3 text-sm text-zinc-300">
             <Link href="/" onClick={() => setOpen(false)}>
-              Início
+              Home
             </Link>
             <Link href="/catalog" onClick={() => setOpen(false)}>
-              Catálogo
+              Catalog
             </Link>
             <Link href="/#planos" onClick={() => setOpen(false)}>
-              Planos
+              Plans
             </Link>
             {user ? (
               <>
                 <Link href="/account" onClick={() => setOpen(false)}>
-                  Minha Conta ({user.effectiveTier})
+                  My Account ({user.effectiveTier})
                 </Link>
                 {user.role === "ADMIN" && (
                   <Link href="/admin" onClick={() => setOpen(false)} className="text-purple-300">
-                    Painel Admin
+                    Admin Panel
                   </Link>
                 )}
                 <button onClick={handleLogout} className="text-left text-rose-400">
-                  Sair
+                  Sign Out
                 </button>
               </>
             ) : (
@@ -145,14 +145,14 @@ export function Navbar({ user }: { user: NavUser | null }) {
                   onClick={() => setOpen(false)}
                   className="flex-1 rounded-lg border border-white/15 py-2 text-center"
                 >
-                  Entrar
+                  Sign In
                 </Link>
                 <Link
                   href="/register"
                   onClick={() => setOpen(false)}
                   className="flex-1 rounded-lg bg-rose-600 py-2 text-center font-semibold text-white"
                 >
-                  Criar Conta
+                  Join Free
                 </Link>
               </div>
             )}

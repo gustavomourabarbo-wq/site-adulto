@@ -53,7 +53,7 @@ export function VideoCard({ video }: { video: VideoCardItem }) {
           {video.isExclusive && (
             <span className="inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
               <Sparkles className="h-2.5 w-2.5" />
-              Exclusivo
+              Exclusive
             </span>
           )}
         </div>

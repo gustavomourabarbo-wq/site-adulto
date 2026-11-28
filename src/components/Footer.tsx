@@ -9,29 +9,29 @@ export function Footer() {
             NOIRVÉ
           </div>
           <p className="text-xs leading-relaxed text-zinc-500">
-            Plataforma internacional de streaming adulto premium. Acesso restrito a maiores
-            de 18 anos com verificação documental e licenciamento auditável.
+            Global premium adult streaming platform. Strictly restricted to adults 18+
+            with verified age records and auditable content licensing.
           </p>
         </div>
 
         <div>
           <h4 className="mb-3 text-xs font-semibold tracking-wider text-zinc-200 uppercase">
-            Navegação
+            Explore
           </h4>
           <ul className="space-y-2 text-xs">
             <li>
               <Link href="/catalog" className="hover:text-white">
-                Catálogo Completo
+                Full Catalog
               </Link>
             </li>
             <li>
               <Link href="/#planos" className="hover:text-white">
-                Planos &amp; Assinaturas
+                Plans &amp; Pricing
               </Link>
             </li>
             <li>
               <Link href="/account" className="hover:text-white">
-                Área do Assinante
+                Member Area
               </Link>
             </li>
           </ul>
@@ -39,22 +39,22 @@ export function Footer() {
 
         <div>
           <h4 className="mb-3 text-xs font-semibold tracking-wider text-zinc-200 uppercase">
-            Institucional &amp; LGPD
+            Legal &amp; Privacy
           </h4>
           <ul className="space-y-2 text-xs">
             <li>
               <Link href="/legal/terms" className="hover:text-white">
-                Termos de Uso
+                Terms of Service
               </Link>
             </li>
             <li>
               <Link href="/legal/privacy" className="hover:text-white">
-                Política de Privacidade (LGPD)
+                Privacy Policy (GDPR / LGPD)
               </Link>
             </li>
             <li>
               <Link href="/legal/refund" className="hover:text-white">
-                Cancelamento e Reembolso
+                Cancellation &amp; Refunds
               </Link>
             </li>
           </ul>
@@ -62,24 +62,24 @@ export function Footer() {
 
         <div>
           <h4 className="mb-3 text-xs font-semibold tracking-wider text-zinc-200 uppercase">
-            Conformidade
+            Compliance
           </h4>
           <ul className="space-y-2 text-xs">
             <li>
               <Link href="/legal/compliance" className="hover:text-white">
-                18 U.S.C. § 2257 &amp; Autorizações
+                18 U.S.C. § 2257 Compliance
               </Link>
             </li>
             <li>
               <Link href="/report" className="hover:text-white">
-                Canal de Denúncia &amp; Remoção (DMCA)
+                Report / DMCA Takedown
               </Link>
             </li>
           </ul>
         </div>
       </div>
       <div className="mx-auto mt-10 max-w-7xl border-t border-white/5 px-4 pt-6 text-center text-xs text-zinc-600 sm:px-6">
-        © {new Date().getFullYear()} NOIRVÉ. Todos os participantes são maiores de 18 anos.
+        © {new Date().getFullYear()} NOIRVÉ. All performers and models are 18 years of age or older.
       </div>
     </footer>
   );

@@ -36,14 +36,14 @@ export default function LoginPage() {
   return (
     <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-16">
       <div className="rounded-2xl border border-white/10 bg-[#111116] p-8 shadow-2xl">
-        <h1 className="font-serif text-3xl font-semibold text-white">Entrar na Noirvé</h1>
+        <h1 className="font-serif text-3xl font-semibold text-white">Sign in to Noirvé</h1>
         <p className="mt-1.5 text-xs text-zinc-400">
-          Acesse sua conta de assinante ou membro gratuito.
+          Access your subscriber or free member account.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">E-mail</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Email</label>
             <input
               type="email"
               required
@@ -53,7 +53,7 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Senha</label>
+            <label className="mb-1.5 block text-xs font-medium text-zinc-300">Password</label>
             <input
               type="password"
               required
@@ -70,16 +70,16 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
           >
-            {loading ? "Autenticando..." : "Entrar"}
+            {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
         <div className="mt-6 flex items-center justify-between text-xs text-zinc-400">
           <Link href="/reset-password" className="hover:text-white">
-            Esqueci minha senha
+            Forgot password?
           </Link>
           <Link href="/register" className="text-rose-400 hover:text-rose-300">
-            Criar conta gratuita
+            Create free account
           </Link>
         </div>
       </div>

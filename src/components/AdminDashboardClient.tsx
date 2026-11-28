@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, DollarSign, Film, ShieldAlert, UploadCloud, Users, X } from "lucide-react";
+import { DollarSign, Film, ShieldAlert, UploadCloud, Users, X } from "lucide-react";
 
 interface OverviewMetrics {
   totalUsers: number;
@@ -16,6 +16,12 @@ interface OverviewMetrics {
   openReports: number;
 }
 
+interface CategoryRow {
+  id: string;
+  slug: string;
+  name: string;
+}
+
 interface PlanRow {
   id: string;
   slug: string;
@@ -24,18 +30,6 @@ interface PlanRow {
   annualPriceCents: number;
   trialDays: number;
   isActive: boolean;
-}
-
-interface ImportJobRow {
-  id: string;
-  sourceType: string;
-  sourceUrl: string | null;
-  status: string;
-  extractedTitle: string;
-  producerName: string;
-  licenseType: string;
-  licenseDocumentRef: string;
-  rightsHolderName: string;
 }
 
 interface ReportRow {
@@ -50,118 +44,81 @@ interface ReportRow {
 export function AdminDashboardClient() {
   const [tab, setTab] = useState<"overview" | "importer" | "plans" | "reports">("overview");
   const [metrics, setMetrics] = useState<OverviewMetrics | null>(null);
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [plans, setPlans] = useState<PlanRow[]>([]);
-  const [jobs, setJobs] = useState<ImportJobRow[]>([]);
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
-  // Content Importer form
-  const [impSourceType, setImpSourceType] = useState<"URL" | "UPLOAD" | "API" | "FEED">("URL");
-  const [impUrl, setImpUrl] = useState("");
-  const [impTitle, setImpTitle] = useState("");
-  const [impDesc, setImpDesc] = useState("");
-  const [impProducer, setImpProducer] = useState("");
-  const [impLicenseType, setImpLicenseType] = useState<"OWNED" | "LICENSED" | "API_PARTNER">("LICENSED");
-  const [impLicenseRef, setImpLicenseRef] = useState("");
-  const [impRightsHolder, setImpRightsHolder] = useState("");
-  const [impThumbnail, setImpThumbnail] = useState("");
-  const [impEmbedUrl, setImpEmbedUrl] = useState("");
-  const [impTier, setImpTier] = useState<"AUTO" | "BASIC" | "PREMIUM" | "VIP" | "FREE">("AUTO");
-  const [impConfirmed, setImpConfirmed] = useState(false);
+  // Bulk Category Importer state
+  const [categoryId, setCategoryId] = useState("");
+  const [mode, setMode] = useState<"FEED_URL" | "URL_LIST">("FEED_URL");
+  const [feedUrl, setFeedUrl] = useState("");
+  const [urlsText, setUrlsText] = useState("");
+  const [producerName, setProducerName] = useState("");
+  const [rightsHolderName, setRightsHolderName] = useState("");
+  const [licenseType, setLicenseType] = useState<"OWNED" | "LICENSED" | "API_PARTNER">("LICENSED");
+  const [licenseDocumentRef, setLicenseDocumentRef] = useState("");
+  const [tierStrategy, setTierStrategy] = useState<
+    "AUTO_80_PAID" | "ALL_BASIC" | "ALL_PREMIUM" | "ALL_VIP" | "ALL_FREE"
+  >("AUTO_80_PAID");
+  const [maxItems, setMaxItems] = useState(1000);
+  const [confirmed, setConfirmed] = useState(false);
 
   async function loadAll() {
-    const [ov, pl, im, rp] = await Promise.all([
+    const [ov, pl, rp] = await Promise.all([
       fetch("/api/admin/overview").then((r) => r.json()),
       fetch("/api/admin/plans").then((r) => r.json()),
-      fetch("/api/admin/importer").then((r) => r.json()),
       fetch("/api/admin/reports").then((r) => r.json()),
     ]);
     if (ov.metrics) setMetrics(ov.metrics);
+    if (ov.categories) {
+      setCategories(ov.categories);
+      if (!categoryId && ov.categories[0]) setCategoryId(ov.categories[0].id);
+    }
     if (pl.plans) setPlans(pl.plans);
-    if (im.jobs) setJobs(im.jobs);
     if (rp.reports) setReports(rp.reports);
   }
 
   useEffect(() => {
     loadAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function inspectUrl() {
-    if (!impUrl) return;
-    setStatusMsg("Inspecionando metadados públicos autorizados...");
-    const res = await fetch(`/api/admin/importer?inspectUrl=${encodeURIComponent(impUrl)}`);
-    const data = await res.json();
-    if (data.metadata) {
-      if (data.metadata.title) setImpTitle(data.metadata.title);
-      if (data.metadata.description) setImpDesc(data.metadata.description);
-      if (data.metadata.thumbnail) setImpThumbnail(data.metadata.thumbnail);
-      if (data.metadata.officialEmbedUrl) setImpEmbedUrl(data.metadata.officialEmbedUrl);
-      if (data.metadata.platform === "xvideos") setImpProducer((p) => p || "XVideos Partner");
-      if (data.metadata.platform === "pornhub") setImpProducer((p) => p || "Pornhub Partner");
-      setStatusMsg(
-        data.metadata.warnings?.length
-          ? data.metadata.warnings.join(" ")
-          : `Metadados extraídos de ${data.metadata.originDomain}${
-              data.metadata.officialEmbedUrl ? " (Embed oficial detectado)" : ""
-            }.`
-      );
-    } else {
-      setStatusMsg(data.error || "Falha ao inspecionar URL.");
-    }
-  }
-
-  async function submitImport(e: React.FormEvent) {
+  async function submitBulkImport(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch("/api/admin/importer", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sourceType: impSourceType,
-        sourceUrl: impUrl || undefined,
-        extractedTitle: impTitle,
-        extractedDescription: impDesc,
-        extractedThumbnail: impThumbnail,
-        producerName: impProducer,
-        licenseType: impLicenseType,
-        licenseDocumentRef: impLicenseRef,
-        rightsHolderName: impRightsHolder,
-        confirm18PlusAndAuthorized: impConfirmed,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setStatusMsg(data.error || "Erro ao registrar importação.");
-      return;
-    }
-    setStatusMsg("Importação enviada para revisão administrativa.");
-    setImpTitle("");
-    setImpUrl("");
-    setImpLicenseRef("");
-    setImpConfirmed(false);
-    loadAll();
-  }
-
-  async function reviewImport(
-    id: string,
-    decision: "APPROVE" | "REJECT",
-    tierOverride?: "AUTO" | "FREE" | "BASIC" | "PREMIUM" | "VIP"
-  ) {
-    const res = await fetch(`/api/admin/importer/${id}/review`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        decision,
-        requiredTier: tierOverride || impTier,
-        embedUrl: impEmbedUrl || undefined,
-      }),
-    });
-    if (res.ok) {
-      setStatusMsg(
-        decision === "APPROVE"
-          ? "Conteúdo aprovado e publicado no catálogo."
-          : "Importação rejeitada."
-      );
+    setImporting(true);
+    setStatusMsg("Importing category batch...");
+    try {
+      const res = await fetch("/api/admin/importer/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          categoryId,
+          mode,
+          feedUrl: mode === "FEED_URL" ? feedUrl : undefined,
+          urlsText: mode === "URL_LIST" ? urlsText : undefined,
+          producerName,
+          rightsHolderName,
+          licenseType,
+          licenseDocumentRef,
+          tierStrategy,
+          maxItems: Number(maxItems),
+          confirm18PlusAndAuthorized: confirmed,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusMsg(data.error || "Bulk import failed.");
+        return;
+      }
+      setStatusMsg(`Successfully imported and published ${data.createdCount} video(s) into the selected category.`);
+      setFeedUrl("");
+      setUrlsText("");
+      setConfirmed(false);
       loadAll();
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -180,7 +137,7 @@ export function AdminDashboardClient() {
       }),
     });
     if (res.ok) {
-      setStatusMsg(`Plano ${plan.name} atualizado.`);
+      setStatusMsg(`Plan ${plan.name} updated.`);
       loadAll();
     }
   }
@@ -192,7 +149,7 @@ export function AdminDashboardClient() {
       body: JSON.stringify({ id, status }),
     });
     if (res.ok) {
-      setStatusMsg("Denúncia atualizada.");
+      setStatusMsg("Report updated.");
       loadAll();
     }
   }
@@ -202,20 +159,20 @@ export function AdminDashboardClient() {
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div>
           <h1 className="font-serif text-3xl font-semibold text-white">
-            Painel Administrativo
+            Admin Dashboard
           </h1>
           <p className="text-xs text-zinc-400">
-            Gestão global de receita, assinantes, Content Importer e conformidade 18+.
+            Global revenue, subscribers, Bulk Category Importer, and 18+ compliance.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ["overview", "Visão Geral"],
-              ["importer", "Content Importer"],
-              ["plans", "Planos & Preços"],
-              ["reports", "Denúncias"],
+              ["overview", "Overview"],
+              ["importer", "Bulk Category Importer"],
+              ["plans", "Plans & Pricing"],
+              ["reports", "Reports"],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -241,248 +198,216 @@ export function AdminDashboardClient() {
 
       {tab === "overview" && metrics && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <StatCard icon={Users} label="Usuários" value={String(metrics.totalUsers)} />
+          <StatCard icon={Users} label="Total Users" value={String(metrics.totalUsers)} />
           <StatCard
             icon={Users}
-            label="Assinantes Ativos"
+            label="Active Subscribers"
             value={String(metrics.activeSubscribers)}
           />
           <StatCard
             icon={DollarSign}
-            label="MRR (Receita Recorrente)"
+            label="MRR (Monthly Recurring)"
             value={`US$ ${(metrics.mrrCents / 100).toFixed(2)}`}
           />
           <StatCard
             icon={DollarSign}
-            label="Receita Total"
+            label="Total Revenue"
             value={`US$ ${(metrics.totalRevenueCents / 100).toFixed(2)}`}
           />
           <StatCard
             icon={Film}
-            label="Vídeos Publicados"
+            label="Published Videos"
             value={String(metrics.publishedVideos)}
           />
           <StatCard
             icon={UploadCloud}
-            label="Aguardando Aprovação"
+            label="Pending Imports"
             value={String(metrics.pendingImports)}
           />
           <StatCard
             icon={ShieldAlert}
-            label="Denúncias Abertas"
+            label="Open Reports"
             value={String(metrics.openReports)}
           />
           <StatCard
             icon={X}
-            label="Assinaturas Canceladas"
+            label="Canceled Subscriptions"
             value={String(metrics.canceledSubscriptions)}
           />
           <StatCard
             icon={DollarSign}
-            label="Pagamentos Pendentes"
+            label="Pending Payments"
             value={String(metrics.pendingPayments)}
           />
           <StatCard
             icon={DollarSign}
-            label="Reembolsos / Chargebacks"
+            label="Refunds / Chargebacks"
             value={String(metrics.refundedPayments)}
           />
         </div>
       )}
 
       {tab === "importer" && (
-        <div className="grid gap-8 lg:grid-cols-2">
-          <form
-            onSubmit={submitImport}
-            className="space-y-4 rounded-2xl border border-white/10 bg-[#111116] p-6"
-          >
-            <h2 className="text-base font-semibold text-white">
-              EXTRATOR &amp; CONTENT IMPORTER (XVideos / Pornhub / Upload)
-            </h2>
-            <p className="text-xs text-zinc-400">
-              Extrai metadados públicos e URLs de embed oficial de parceiros XVideos e
-              Pornhub autorizados (sem contornar DRM/paywalls) e aplica distribuição de
-              planos (padrão: maioria pago).
-            </p>
+        <form
+          onSubmit={submitBulkImport}
+          className="mx-auto max-w-3xl space-y-4 rounded-2xl border border-white/10 bg-[#111116] p-6"
+        >
+          <h2 className="text-lg font-semibold text-white">
+            Bulk Category Importer (Up to 1,000 Videos per Batch)
+          </h2>
+          <p className="text-xs text-zinc-400">
+            Import an entire licensed category via official partner RSS/JSON feed URL or
+            a bulk list of authorized XVideos / Pornhub URLs. HTML scraping and paywall/DRM
+            bypassing are strictly disabled.
+          </p>
 
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="text-zinc-400">Nível ao aprovar:</span>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs text-zinc-400">Target Category</label>
               <select
-                value={impTier}
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs text-zinc-400">Access Tier Strategy</label>
+              <select
+                value={tierStrategy}
                 onChange={(e) =>
-                  setImpTier(
-                    e.target.value as "AUTO" | "BASIC" | "PREMIUM" | "VIP" | "FREE"
+                  setTierStrategy(
+                    e.target.value as
+                      | "AUTO_80_PAID"
+                      | "ALL_BASIC"
+                      | "ALL_PREMIUM"
+                      | "ALL_VIP"
+                      | "ALL_FREE"
                   )
                 }
-                className="rounded-lg border border-rose-500/40 bg-black/50 px-2.5 py-1 text-rose-200"
+                className="w-full rounded-xl border border-rose-500/40 bg-black/40 px-3 py-2 text-xs text-rose-200"
               >
-                <option value="AUTO">Automático (80% Pago / 20% Grátis)</option>
-                <option value="BASIC">Pago — BASIC (US$ 9,90)</option>
-                <option value="PREMIUM">Pago — PREMIUM (US$ 19,90)</option>
-                <option value="VIP">Pago — VIP (US$ 29,90)</option>
-                <option value="FREE">Grátis (FREE)</option>
+                <option value="AUTO_80_PAID">Auto (80% Paid / 20% Free)</option>
+                <option value="ALL_BASIC">All Paid — BASIC ($9.90)</option>
+                <option value="ALL_PREMIUM">All Paid — PREMIUM ($19.90)</option>
+                <option value="ALL_VIP">All Paid — VIP ($29.90)</option>
+                <option value="ALL_FREE">All Free (FREE)</option>
               </select>
             </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <select
-                value={impSourceType}
-                onChange={(e) =>
-                  setImpSourceType(e.target.value as "URL" | "UPLOAD" | "API" | "FEED")
-                }
-                className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
-              >
-                <option value="URL">Importação por URL</option>
-                <option value="UPLOAD">Upload Manual</option>
-                <option value="API">API Oficial de Fornecedor</option>
-                <option value="FEED">Feed Autorizado</option>
-              </select>
-
-              <select
-                value={impLicenseType}
-                onChange={(e) =>
-                  setImpLicenseType(
-                    e.target.value as "OWNED" | "LICENSED" | "API_PARTNER"
-                  )
-                }
-                className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
-              >
-                <option value="OWNED">Produção Própria</option>
-                <option value="LICENSED">Licenciado (Contrato)</option>
-                <option value="API_PARTNER">Parceiro API Oficial</option>
-              </select>
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="url"
-                placeholder="URL autorizada (opcional para upload)"
-                value={impUrl}
-                onChange={(e) => setImpUrl(e.target.value)}
-                className="flex-1 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
-              />
-              <button
-                type="button"
-                onClick={inspectUrl}
-                className="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-zinc-200"
-              >
-                Extrair Metadados
-              </button>
-            </div>
-
-            <input
-              type="text"
-              required
-              placeholder="Título do vídeo"
-              value={impTitle}
-              onChange={(e) => setImpTitle(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
-            />
-            <textarea
-              placeholder="Descrição"
-              value={impDesc}
-              onChange={(e) => setImpDesc(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
-              rows={2}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                type="text"
-                required
-                placeholder="Produtor / Estúdio"
-                value={impProducer}
-                onChange={(e) => setImpProducer(e.target.value)}
-                className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
-              />
-              <input
-                type="text"
-                required
-                placeholder="Titular dos Direitos"
-                value={impRightsHolder}
-                onChange={(e) => setImpRightsHolder(e.target.value)}
-                className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
-              />
-            </div>
-            <input
-              type="text"
-              required
-              placeholder="Referência do Contrato / Registro 2257"
-              value={impLicenseRef}
-              onChange={(e) => setImpLicenseRef(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
-            />
-
-            <label className="flex items-start gap-2 text-xs text-zinc-300">
-              <input
-                type="checkbox"
-                checked={impConfirmed}
-                onChange={(e) => setImpConfirmed(e.target.checked)}
-                className="mt-0.5 accent-rose-600"
-              />
-              <span>
-                Confirmo que o conteúdo é próprio ou licenciado e que todos os
-                participantes são maiores de 18 anos com documentação arquivada.
-              </span>
-            </label>
-
-            <button
-              type="submit"
-              className="w-full cursor-pointer rounded-xl bg-rose-600 py-2.5 text-xs font-semibold text-white"
-            >
-              Enviar para Fila de Revisão
-            </button>
-          </form>
-
-          <div className="space-y-3 rounded-2xl border border-white/10 bg-[#111116] p-6">
-            <h2 className="text-base font-semibold text-white">
-              Fila de Aprovação ({jobs.length})
-            </h2>
-            {jobs.map((job) => (
-              <div
-                key={job.id}
-                className="rounded-xl border border-white/10 bg-black/40 p-4 text-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <strong className="text-white">{job.extractedTitle}</strong>
-                  <span className="rounded bg-white/10 px-2 py-0.5 text-[10px]">
-                    {job.status}
-                  </span>
-                </div>
-                <p className="mt-1 text-zinc-400">
-                  {job.producerName} • {job.licenseType} ({job.licenseDocumentRef})
-                </p>
-                {job.status === "PENDING_REVIEW" && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      onClick={() => reviewImport(job.id, "APPROVE", "AUTO")}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white"
-                    >
-                      <Check className="h-3.5 w-3.5" /> Aprovar ({impTier})
-                    </button>
-                    <button
-                      onClick={() => reviewImport(job.id, "APPROVE", "PREMIUM")}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-semibold text-white"
-                    >
-                      Publicar Pago (PREMIUM)
-                    </button>
-                    <button
-                      onClick={() => reviewImport(job.id, "APPROVE", "FREE")}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-500/40 px-3 py-1.5 text-[11px] text-emerald-300"
-                    >
-                      Publicar Grátis
-                    </button>
-                    <button
-                      onClick={() => reviewImport(job.id, "REJECT")}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-500/40 px-3 py-1.5 text-[11px] text-rose-300"
-                    >
-                      <X className="h-3.5 w-3.5" /> Rejeitar
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
           </div>
-        </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs text-zinc-400">Import Source</label>
+              <select
+                value={mode}
+                onChange={(e) => setMode(e.target.value as "FEED_URL" | "URL_LIST")}
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
+              >
+                <option value="FEED_URL">Official Category Feed / API (RSS/JSON)</option>
+                <option value="URL_LIST">Bulk URL List (1 per line)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs text-zinc-400">Max Videos (up to 1,000)</label>
+              <input
+                type="number"
+                min={1}
+                max={1000}
+                value={maxItems}
+                onChange={(e) => setMaxItems(Number(e.target.value))}
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
+              />
+            </div>
+          </div>
+
+          {mode === "FEED_URL" ? (
+            <input
+              type="url"
+              required
+              placeholder="Official partner category RSS/XML or JSON feed URL"
+              value={feedUrl}
+              onChange={(e) => setFeedUrl(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-xs text-white"
+            />
+          ) : (
+            <textarea
+              required
+              rows={6}
+              placeholder={"Paste licensed URLs (one per line, optional | Title):\nhttps://www.xvideos.com/video.../example | Midnight Scene\nhttps://www.pornhub.com/view_video.php?viewkey=ph123 | Velvet Studio"}
+              value={urlsText}
+              onChange={(e) => setUrlsText(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-xs text-white"
+            />
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <input
+              type="text"
+              required
+              placeholder="Producer / Studio"
+              value={producerName}
+              onChange={(e) => setProducerName(e.target.value)}
+              className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
+            />
+            <input
+              type="text"
+              required
+              placeholder="Rights Holder"
+              value={rightsHolderName}
+              onChange={(e) => setRightsHolderName(e.target.value)}
+              className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
+            />
+            <select
+              value={licenseType}
+              onChange={(e) =>
+                setLicenseType(e.target.value as "OWNED" | "LICENSED" | "API_PARTNER")
+              }
+              className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
+            >
+              <option value="LICENSED">Licensed Contract</option>
+              <option value="API_PARTNER">Official API Partner</option>
+              <option value="OWNED">Owned Production</option>
+            </select>
+          </div>
+
+          <input
+            type="text"
+            required
+            placeholder="License Agreement / 18 U.S.C. § 2257 Reference"
+            value={licenseDocumentRef}
+            onChange={(e) => setLicenseDocumentRef(e.target.value)}
+            className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
+          />
+
+          <label className="flex items-start gap-2 text-xs text-zinc-300">
+            <input
+              type="checkbox"
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+              className="mt-0.5 accent-rose-600"
+            />
+            <span>
+              I confirm all items in this batch are owned or properly licensed and all
+              performers are 18+ with verified records on file.
+            </span>
+          </label>
+
+          <button
+            type="submit"
+            disabled={importing}
+            className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 py-3 text-xs font-semibold text-white disabled:opacity-60"
+          >
+            {importing ? "Importing Batch..." : "Import Category in Bulk"}
+          </button>
+        </form>
       )}
 
       {tab === "plans" && (
@@ -496,7 +421,7 @@ export function AdminDashboardClient() {
       {tab === "reports" && (
         <div className="space-y-3">
           {reports.length === 0 ? (
-            <p className="text-xs text-zinc-400">Nenhuma denúncia registrada.</p>
+            <p className="text-xs text-zinc-400">No reports submitted.</p>
           ) : (
             reports.map((r) => (
               <div
@@ -508,7 +433,7 @@ export function AdminDashboardClient() {
                     {r.video.title} — {r.reason}
                   </strong>
                   <p className="mt-1 text-zinc-400">
-                    {r.details} (por {r.reporterEmail})
+                    {r.details} (by {r.reporterEmail})
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -516,13 +441,13 @@ export function AdminDashboardClient() {
                     onClick={() => resolveReport(r.id, "RESOLVED_REMOVED")}
                     className="cursor-pointer rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white"
                   >
-                    Remover Vídeo
+                    Remove Video
                   </button>
                   <button
                     onClick={() => resolveReport(r.id, "DISMISSED")}
                     className="cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-zinc-300"
                   >
-                    Arquivar
+                    Dismiss
                   </button>
                 </div>
               </div>
@@ -568,7 +493,7 @@ function PlanEditorCard({
     <div className="space-y-3 rounded-2xl border border-white/10 bg-[#111116] p-5 text-xs">
       <h3 className="text-sm font-bold text-white">{plan.name}</h3>
       <div>
-        <label className="text-zinc-400">Mensal (USD)</label>
+        <label className="text-zinc-400">Monthly (USD)</label>
         <input
           type="number"
           step="0.01"
@@ -578,7 +503,7 @@ function PlanEditorCard({
         />
       </div>
       <div>
-        <label className="text-zinc-400">Anual (USD)</label>
+        <label className="text-zinc-400">Annual (USD)</label>
         <input
           type="number"
           step="0.01"
@@ -591,7 +516,7 @@ function PlanEditorCard({
         onClick={() => onSave(plan, monthly, annual)}
         className="w-full cursor-pointer rounded-xl bg-rose-600 py-2 font-semibold text-white"
       >
-        Salvar Preços
+        Save Prices
       </button>
     </div>
   );

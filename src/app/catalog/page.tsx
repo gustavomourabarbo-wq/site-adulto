@@ -40,9 +40,9 @@ export default async function CatalogPage({
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-white">Catálogo Noirvé</h1>
+          <h1 className="font-serif text-3xl font-semibold text-white">Noirvé Catalog</h1>
           <p className="mt-1 text-xs text-zinc-400">
-            {videos.length} título(s) encontrado(s)
+            {videos.length} title(s) found
           </p>
         </div>
 
@@ -53,7 +53,7 @@ export default async function CatalogPage({
               type="text"
               name="q"
               defaultValue={q}
-              placeholder="Buscar título ou produtor..."
+              placeholder="Search title or studio..."
               className="w-56 rounded-xl border border-white/10 bg-[#111116] py-2 pr-3 pl-9 text-xs text-white outline-none focus:border-rose-500"
             />
           </div>
@@ -63,7 +63,7 @@ export default async function CatalogPage({
             defaultValue={categorySlug}
             className="rounded-xl border border-white/10 bg-[#111116] px-3 py-2 text-xs text-zinc-200"
           >
-            <option value="all">Todas Categorias</option>
+            <option value="all">All Categories</option>
             {categories.map((c) => (
               <option key={c.id} value={c.slug}>
                 {c.name}
@@ -76,7 +76,7 @@ export default async function CatalogPage({
             defaultValue={tier}
             className="rounded-xl border border-white/10 bg-[#111116] px-3 py-2 text-xs text-zinc-200"
           >
-            <option value="">Todos os Níveis</option>
+            <option value="">All Access Tiers</option>
             <option value="FREE">FREE</option>
             <option value="BASIC">BASIC</option>
             <option value="PREMIUM">PREMIUM</option>
@@ -88,20 +88,20 @@ export default async function CatalogPage({
             defaultValue={sort}
             className="rounded-xl border border-white/10 bg-[#111116] px-3 py-2 text-xs text-zinc-200"
           >
-            <option value="recent">Mais Recentes</option>
-            <option value="popular">Mais Populares</option>
-            <option value="exclusive">Exclusivos</option>
+            <option value="recent">Newest</option>
+            <option value="popular">Most Popular</option>
+            <option value="exclusive">Exclusive</option>
           </select>
 
           <button
             type="submit"
             className="cursor-pointer rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500"
           >
-            Filtrar
+            Filter
           </button>
           {(q || categorySlug !== "all" || tier || sort !== "recent") && (
             <Link href="/catalog" className="text-xs text-zinc-400 hover:text-white">
-              Limpar
+              Reset
             </Link>
           )}
         </form>
@@ -109,7 +109,7 @@ export default async function CatalogPage({
 
       {videos.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-[#111116] p-12 text-center text-sm text-zinc-400">
-          Nenhum vídeo encontrado com esses filtros.
+          No videos matched your filters.
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
