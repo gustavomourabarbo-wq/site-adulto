@@ -8,29 +8,54 @@ import { PricingSection } from "@/components/PricingSection";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [user, categories, featuredVideos, recentVideos, plans] = await Promise.all([
-    getCurrentUser(),
-    prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.video.findMany({
-      where: { status: "PUBLISHED", isFeatured: true },
-      include: { category: true },
-      orderBy: { viewsCount: "desc" },
-      take: 4,
-    }),
-    prisma.video.findMany({
-      where: { status: "PUBLISHED" },
-      include: { category: true },
-      orderBy: { publishedAt: "desc" },
-      take: 8,
-    }),
-    prisma.plan.findMany({
-      where: { isActive: true },
-      orderBy: { sortOrder: "asc" },
-    }),
-  ]);
+  let user = null;
+  let categories: Awaited<ReturnType<typeof prisma.category.findMany>> = [];
+  let featuredVideos: Awaited<
+    ReturnType<typeof prisma.video.findMany<{ include: { category: true } }>>
+  > = [];
+  let recentVideos: Awaited<
+    ReturnType<typeof prisma.video.findMany<{ include: { category: true } }>>
+  > = [];
+  let plans: Awaited<ReturnType<typeof prisma.plan.findMany>> = [];
+  let dbError: string | null = null;
+
+  try {
+    [user, categories, featuredVideos, recentVideos, plans] = await Promise.all([
+      getCurrentUser(),
+      prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
+      prisma.video.findMany({
+        where: { status: "PUBLISHED", isFeatured: true },
+        include: { category: true },
+        orderBy: { viewsCount: "desc" },
+        take: 4,
+      }),
+      prisma.video.findMany({
+        where: { status: "PUBLISHED" },
+        include: { category: true },
+        orderBy: { publishedAt: "desc" },
+        take: 8,
+      }),
+      prisma.plan.findMany({
+        where: { isActive: true },
+        orderBy: { sortOrder: "asc" },
+      }),
+    ]);
+  } catch (err) {
+    dbError =
+      err instanceof Error
+        ? err.message
+        : "Banco de dados D1 não inicializado ou binding DB ausente.";
+  }
 
   return (
     <div>
+      {dbError && (
+        <div className="border-b border-amber-500/40 bg-amber-950/50 px-4 py-3 text-center text-xs text-amber-200">
+          <strong>Configuração pendente do Banco D1:</strong> vincule o D1 com nome{" "}
+          <code>DB</code> em <em>Settings &gt; Bindings</em> e execute{" "}
+          <code>sql/002_init_d1.sql</code> no Console D1. ({dbError})
+        </div>
+      )}
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-white/10">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
