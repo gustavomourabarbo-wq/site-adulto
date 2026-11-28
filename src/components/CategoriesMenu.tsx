@@ -31,7 +31,7 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-950/40 transition hover:brightness-110 active:scale-95"
+            className="cursor-pointer inline-flex items-center gap-2 rounded-md bg-[#ff9000] px-4 py-2 text-xs font-bold text-black shadow-md transition hover:bg-[#ffa31a] active:scale-95 uppercase tracking-wide"
           >
             <Folder className="h-4 w-4" />
             <span>Explorar Categorias ({categories.length})</span>
@@ -46,7 +46,7 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
               <Link
                 key={cat.id}
                 href={`/catalog?category=${cat.slug}`}
-                className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:text-white"
+                className="rounded-md border border-[#2a2a2a] bg-[#1a1a1a] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-[#ff9000] hover:text-[#ff9000]"
               >
                 {cat.name}
               </Link>
@@ -56,22 +56,22 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
 
         <Link
           href="/catalog"
-          className="text-xs font-semibold text-rose-400 hover:text-rose-300 transition"
+          className="text-xs font-bold text-[#ff9000] hover:underline transition uppercase tracking-wider"
         >
-          Catálogo Completo →
+          Ver Catálogo Completo →
         </Link>
       </div>
 
       {/* Menu Aberto onde clica e aparece */}
       {isOpen && (
-        <div className="mt-3 rounded-2xl border border-white/15 bg-[#0e0e14]/98 p-5 shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div className="mt-2 rounded-xl border border-[#2e2e2e] bg-[#121212] p-5 shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-150">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-[#252525] pb-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-rose-400" />
-              <h3 className="font-serif text-lg font-bold text-white">
-                Todas as Categorias Oficiais
+              <Sparkles className="h-4 w-4 text-[#ff9000]" />
+              <h3 className="font-sans text-base font-bold text-white uppercase tracking-wide">
+                Categorias Oficiais
               </h3>
-              <span className="rounded-full bg-rose-600/20 px-2.5 py-0.5 text-xs font-bold text-rose-300">
+              <span className="rounded bg-[#ff9000]/20 px-2 py-0.5 text-xs font-black text-[#ff9000]">
                 {filtered.length}
               </span>
             </div>
@@ -81,17 +81,17 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
                 <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-400" />
                 <input
                   type="text"
-                  placeholder="Filtrar categoria..."
+                  placeholder="Buscar categoria..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-black/60 py-2 pr-3 pl-8 text-xs text-white placeholder-zinc-500 outline-none focus:border-rose-500"
+                  className="w-full rounded-full border border-[#333333] bg-[#1c1c1c] py-2 pr-3 pl-8 text-xs text-white placeholder-zinc-500 outline-none focus:border-[#ff9000]"
                   autoFocus
                 />
               </div>
 
               <button
                 onClick={() => setIsOpen(false)}
-                className="cursor-pointer rounded-lg border border-white/10 p-2 text-zinc-400 hover:bg-white/10 hover:text-white transition"
+                className="cursor-pointer rounded border border-[#333333] p-1.5 text-zinc-400 hover:bg-[#222222] hover:text-white transition"
                 title="Fechar"
               >
                 <X className="h-4 w-4" />
@@ -112,7 +112,7 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
                     key={cat.id}
                     href={`/catalog?category=${cat.slug}`}
                     onClick={() => setIsOpen(false)}
-                    className="flex items-center justify-between rounded-xl border border-white/5 bg-[#14141c] px-3 py-2.5 text-xs text-zinc-300 transition hover:border-rose-500/50 hover:bg-rose-950/30 hover:text-white"
+                    className="flex items-center justify-between rounded-md border border-[#222222] bg-[#181818] px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-[#ff9000] hover:bg-[#242424] hover:text-[#ff9000]"
                   >
                     <span className="truncate">{cat.name}</span>
                   </Link>
@@ -121,14 +121,14 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
             )}
           </div>
 
-          <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[11px] text-zinc-500">
-            <span>Clique em qualquer categoria para abrir os vídeos correspondentes.</span>
+          <div className="mt-4 flex items-center justify-between border-t border-[#252525] pt-3 text-[11px] text-zinc-400">
+            <span>Selecione uma categoria para filtrar vídeos.</span>
             <Link
               href="/catalog"
               onClick={() => setIsOpen(false)}
-              className="font-semibold text-rose-400 hover:text-rose-300"
+              className="font-bold text-[#ff9000] hover:underline"
             >
-              Abrir catálogo com filtros avançados →
+              Abrir catálogo completo →
             </Link>
           </div>
         </div>

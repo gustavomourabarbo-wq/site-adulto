@@ -77,35 +77,34 @@ export function PricingSection({
   return (
     <section id="planos" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
       <div className="mb-10 text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-semibold tracking-wider text-rose-300 uppercase">
-          <Crown className="h-3.5 w-3.5" />
-          Global Memberships
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ff9000]/40 bg-[#ff9000]/10 px-3.5 py-1 text-xs font-bold tracking-wider text-[#ff9000] uppercase">
+          <Crown className="h-3.5 w-3.5 fill-[#ff9000]" />
+          Planos de Acesso VIP
         </span>
-        <h2 className="mt-4 font-serif text-3xl font-semibold text-white sm:text-4xl">
-          Choose Your Noirvé Experience
+        <h2 className="mt-3 font-sans text-2xl sm:text-3xl font-black uppercase tracking-wider text-white">
+          Acesso Total Ilimitado em 4K
         </h2>
-        <p className="mx-auto mt-2 max-w-2xl text-sm text-zinc-400">
-          Discreet international billing in USD, EUR, or BRL. Cancel anytime from your
-          account dashboard.
+        <p className="mx-auto mt-2 max-w-2xl text-xs sm:text-sm text-zinc-400">
+          Cobrança 100% discreta no cartão de crédito ou Pix. Desbloqueie todo o catálogo sem anúncios e cancele quando quiser.
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-          <div className="inline-flex rounded-xl border border-white/10 bg-[#111116] p-1">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="inline-flex rounded-xl border border-[#262626] bg-[#141414] p-1">
             <button
               onClick={() => setCycle("MONTHLY")}
-              className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
-                cycle === "MONTHLY" ? "bg-rose-600 text-white" : "text-zinc-400 hover:text-white"
+              className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-bold transition uppercase tracking-wide ${
+                cycle === "MONTHLY" ? "bg-[#ff9000] text-black shadow" : "text-zinc-400 hover:text-white"
               }`}
             >
-              Monthly
+              Mensal
             </button>
             <button
               onClick={() => setCycle("ANNUAL")}
-              className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
-                cycle === "ANNUAL" ? "bg-rose-600 text-white" : "text-zinc-400 hover:text-white"
+              className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-bold transition uppercase tracking-wide ${
+                cycle === "ANNUAL" ? "bg-[#ff9000] text-black shadow" : "text-zinc-400 hover:text-white"
               }`}
             >
-              Annual (2 months free)
+              Anual (2 meses grátis)
             </button>
           </div>
 
@@ -113,19 +112,19 @@ export function PricingSection({
             value={currency}
             onChange={(e) => setCurrency(e.target.value as "USD" | "EUR" | "BRL")}
             aria-label="Currency"
-            className="rounded-xl border border-white/10 bg-[#111116] px-3 py-2 text-xs text-zinc-200 outline-none"
+            className="rounded-xl border border-[#262626] bg-[#141414] px-3 py-2 text-xs font-semibold text-zinc-200 outline-none"
           >
-            <option value="USD">USD (US Dollar)</option>
-            <option value="EUR">EUR (Euro)</option>
-            <option value="BRL">BRL (Brazilian Real)</option>
+            <option value="BRL">BRL (R$ Real)</option>
+            <option value="USD">USD (US$ Dólar)</option>
+            <option value="EUR">EUR (€ Euro)</option>
           </select>
 
           <input
             type="text"
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value)}
-            placeholder="Promo code (e.g. NOIRVE20)"
-            className="w-48 rounded-xl border border-white/10 bg-[#111116] px-3 py-2 text-xs text-zinc-200 placeholder-zinc-500 outline-none focus:border-rose-500"
+            placeholder="Cupom de desconto"
+            className="w-44 rounded-xl border border-[#262626] bg-[#141414] px-3 py-2 text-xs text-zinc-200 placeholder-zinc-500 outline-none focus:border-[#ff9000]"
           />
         </div>
         {error && <p className="mt-3 text-sm text-rose-400">{error}</p>}
@@ -141,22 +140,22 @@ export function PricingSection({
           return (
             <div
               key={plan.id}
-              className={`relative flex flex-col justify-between rounded-2xl border p-7 transition ${
+              className={`relative flex flex-col justify-between rounded-xl border p-6 transition ${
                 isHighlight
-                  ? "border-rose-500/60 bg-gradient-to-b from-[#1a1018] to-[#111116] shadow-2xl shadow-rose-950/30"
-                  : "border-white/10 bg-[#111116]"
+                  ? "border-[#ff9000] bg-gradient-to-b from-[#221808] to-[#121212] shadow-2xl shadow-[#ff9000]/15"
+                  : "border-[#222222] bg-[#121212] hover:border-[#333333]"
               }`}
             >
               {isHighlight && (
-                <span className="absolute -top-3 right-6 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-rose-600 to-purple-600 px-3 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase">
-                  <Sparkles className="h-3 w-3" />
-                  Most Popular
+                <span className="absolute -top-3 right-6 inline-flex items-center gap-1 rounded-full bg-[#ff9000] px-3 py-0.5 text-[10px] font-black tracking-wider text-black uppercase shadow-md">
+                  <Sparkles className="h-3 w-3 fill-black" />
+                  MAIS POPULAR
                 </span>
               )}
 
               <div>
-                <h3 className="text-lg font-bold tracking-wider text-white">{plan.name}</h3>
-                <p className="mt-1.5 text-xs text-zinc-400">{plan.description}</p>
+                <h3 className="text-xl font-black uppercase tracking-wider text-white">{plan.name}</h3>
+                <p className="mt-1 text-xs text-zinc-400">{plan.description}</p>
 
                 <div className="mt-6 flex items-baseline gap-1.5">
                   <span className="text-3xl font-bold text-white">
@@ -170,7 +169,7 @@ export function PricingSection({
                 <ul className="mt-6 space-y-3">
                   {features.map((feat, idx) => (
                     <li key={idx} className="flex items-start gap-2.5 text-xs text-zinc-300">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#ff9000]" />
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -180,13 +179,13 @@ export function PricingSection({
               <button
                 onClick={() => handleSubscribe(plan.slug)}
                 disabled={loadingSlug === plan.slug}
-                className={`mt-8 w-full cursor-pointer rounded-xl py-3 text-sm font-semibold transition disabled:opacity-60 ${
+                className={`mt-8 w-full cursor-pointer rounded-lg py-3 text-sm font-black uppercase tracking-wider transition disabled:opacity-60 ${
                   isHighlight
-                    ? "bg-gradient-to-r from-rose-600 to-purple-700 text-white hover:brightness-110"
-                    : "border border-white/15 bg-white/5 text-white hover:bg-white/10"
+                    ? "bg-[#ff9000] text-black hover:bg-[#ffa31a] shadow-lg shadow-[#ff9000]/25"
+                    : "border border-[#333333] bg-[#1a1a1a] text-white hover:border-[#ff9000] hover:text-[#ff9000]"
                 }`}
               >
-                {loadingSlug === plan.slug ? "Redirecting..." : `Subscribe ${plan.name}`}
+                {loadingSlug === plan.slug ? "Processando..." : `Assinar ${plan.name}`}
               </button>
             </div>
           );

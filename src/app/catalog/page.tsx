@@ -37,33 +37,33 @@ export default async function CatalogPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 bg-[#000000] text-white min-h-screen">
+      <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between border-b border-[#222222] pb-4">
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-white">Noirvé Catalog</h1>
+          <h1 className="font-sans text-2xl font-black uppercase tracking-wider text-white">Catálogo de Vídeos</h1>
           <p className="mt-1 text-xs text-zinc-400">
-            {videos.length} title(s) found
+            {videos.length} vídeo(s) encontrado(s)
           </p>
         </div>
 
         <form method="GET" className="flex flex-wrap items-center gap-2.5">
           <div className="relative">
-            <Search className="absolute top-2.5 left-3 h-4 w-4 text-zinc-500" />
+            <Search className="absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
             <input
               type="text"
               name="q"
               defaultValue={q}
-              placeholder="Search title or studio..."
-              className="w-56 rounded-xl border border-white/10 bg-[#111116] py-2 pr-3 pl-9 text-xs text-white outline-none focus:border-rose-500"
+              placeholder="Buscar título ou estúdio..."
+              className="w-56 rounded-full border border-[#2b2b2b] bg-[#1a1a1a] py-2 pr-3 pl-9 text-xs text-white placeholder-zinc-500 outline-none focus:border-[#ff9000]"
             />
           </div>
 
           <select
             name="category"
             defaultValue={categorySlug}
-            className="rounded-xl border border-white/10 bg-[#111116] px-3 py-2 text-xs text-zinc-200"
+            className="rounded-lg border border-[#2b2b2b] bg-[#1a1a1a] px-3 py-2 text-xs text-zinc-200 outline-none focus:border-[#ff9000]"
           >
-            <option value="all">All Categories</option>
+            <option value="all">Todas as Categorias ({categories.length})</option>
             {categories.map((c) => (
               <option key={c.id} value={c.slug}>
                 {c.name}
@@ -74,10 +74,10 @@ export default async function CatalogPage({
           <select
             name="tier"
             defaultValue={tier}
-            className="rounded-xl border border-white/10 bg-[#111116] px-3 py-2 text-xs text-zinc-200"
+            className="rounded-lg border border-[#2b2b2b] bg-[#1a1a1a] px-3 py-2 text-xs text-zinc-200 outline-none focus:border-[#ff9000]"
           >
-            <option value="">All Access Tiers</option>
-            <option value="FREE">FREE</option>
+            <option value="">Todos os Planos</option>
+            <option value="FREE">Grátis (FREE)</option>
             <option value="BASIC">BASIC</option>
             <option value="PREMIUM">PREMIUM</option>
             <option value="VIP">VIP</option>
@@ -86,33 +86,33 @@ export default async function CatalogPage({
           <select
             name="sort"
             defaultValue={sort}
-            className="rounded-xl border border-white/10 bg-[#111116] px-3 py-2 text-xs text-zinc-200"
+            className="rounded-lg border border-[#2b2b2b] bg-[#1a1a1a] px-3 py-2 text-xs text-zinc-200 outline-none focus:border-[#ff9000]"
           >
-            <option value="recent">Newest</option>
-            <option value="popular">Most Popular</option>
-            <option value="exclusive">Exclusive</option>
+            <option value="recent">Mais Recentes</option>
+            <option value="popular">Mais Populares</option>
+            <option value="exclusive">Exclusivos</option>
           </select>
 
           <button
             type="submit"
-            className="cursor-pointer rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500"
+            className="cursor-pointer rounded-full bg-[#ff9000] px-4 py-2 text-xs font-bold text-black uppercase tracking-wider hover:bg-[#ffa31a] transition"
           >
-            Filter
+            Filtrar
           </button>
           {(q || categorySlug !== "all" || tier || sort !== "recent") && (
-            <Link href="/catalog" className="text-xs text-zinc-400 hover:text-white">
-              Reset
+            <Link href="/catalog" className="text-xs text-zinc-400 hover:text-white underline">
+              Limpar
             </Link>
           )}
         </form>
       </div>
 
       {videos.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-[#111116] p-12 text-center text-sm text-zinc-400">
-          No videos matched your filters.
+        <div className="rounded-xl border border-[#222222] bg-[#111111] p-12 text-center text-sm text-zinc-400">
+          Nenhum vídeo encontrado com os filtros selecionados.
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-6">
           {videos.map((v) => (
             <VideoCard key={v.id} video={v} />
           ))}

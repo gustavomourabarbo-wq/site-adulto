@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { Lock, Play, ShieldCheck, Sparkles, Tv } from "lucide-react";
+import { Lock, Play, ShieldCheck, Sparkles, Tv, Flame } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { VideoCard } from "@/components/VideoCard";
 import { PricingSection } from "@/components/PricingSection";
 import { CategoriesMenu } from "@/components/CategoriesMenu";
+import { PromoHeroBillboard } from "@/components/PromoHeroBillboard";
 
 export const dynamic = "force-dynamic";
 
@@ -28,13 +29,13 @@ export default async function HomePage() {
         where: { status: "PUBLISHED", isFeatured: true, storageProvider: "embed" },
         include: { category: true },
         orderBy: { publishedAt: "desc" },
-        take: 8,
+        take: 12,
       }),
       prisma.video.findMany({
         where: { status: "PUBLISHED", storageProvider: "embed" },
         include: { category: true },
         orderBy: { publishedAt: "desc" },
-        take: 8,
+        take: 12,
       }),
       prisma.plan.findMany({
         where: { isActive: true },
@@ -53,7 +54,7 @@ export default async function HomePage() {
         },
         include: { category: true },
         orderBy: { publishedAt: "desc" },
-        take: 8 - featuredVideos.length,
+        take: 12 - featuredVideos.length,
       });
       featuredVideos = [...featuredVideos, ...fallbackVideos];
     }
@@ -65,7 +66,7 @@ export default async function HomePage() {
   }
 
   return (
-    <div>
+    <div className="min-h-screen bg-[#000000] text-white">
       {dbError && (
         <div className="border-b border-amber-500/40 bg-amber-950/50 px-4 py-3 text-center text-xs text-amber-200">
           <strong>Configuração pendente do Banco D1:</strong> vincule o D1 com nome{" "}
@@ -73,112 +74,62 @@ export default async function HomePage() {
           <code>sql/002_init_d1.sql</code> no Console D1. ({dbError})
         </div>
       )}
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-white/10">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-950/40 px-3.5 py-1 text-xs font-semibold tracking-widest text-rose-300 uppercase">
-              <Sparkles className="h-3.5 w-3.5" />
-              Global 4K Streaming • 18+
-            </span>
-            <h1 className="mt-6 font-serif text-4xl leading-tight font-semibold text-white sm:text-6xl">
-              Intimate cinema with editorial aesthetics and total privacy.
-            </h1>
-            <p className="mt-5 text-base leading-relaxed text-zinc-400 sm:text-lg">
-              Curated catalog of original and licensed 4K productions, protected HLS
-              streaming via signed temporary URLs, and discreet international billing.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link
-                href="/catalog"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-rose-950/50 transition hover:brightness-110"
-              >
-                <Play className="h-4 w-4 fill-current" />
-                Explore Catalog
-              </Link>
-              <Link
-                href="/#planos"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-zinc-200 transition hover:bg-white/10"
-              >
-                View Plans from US$ 9.90/mo
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Categories Menu (onde clica e abre) */}
+      {/* 1. Billboard Promocional + Barra de Tags Quentes (Design Idêntico à Imagem) */}
+      <PromoHeroBillboard />
+
+      {/* 2. Menu Interativo de Categorias (Aparece ao Clicar) */}
       <CategoriesMenu categories={categories} />
 
-      {/* Featured Videos */}
-      <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="font-serif text-2xl font-semibold text-white">
-            Featured Releases
-          </h2>
-          <Link href="/catalog?sort=popular" className="text-xs font-semibold text-rose-400 hover:text-rose-300">
-            Most popular →
+      {/* 3. Vídeos em Destaque (Estilo Pornhub) */}
+      <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
+        <div className="mb-4 flex items-center justify-between border-b border-[#222222] pb-3">
+          <div className="flex items-center gap-2">
+            <Flame className="h-5 w-5 text-[#ff9000] fill-[#ff9000]" />
+            <h2 className="font-sans text-lg sm:text-xl font-black uppercase tracking-wider text-white">
+              Vídeos em Destaque &amp; Recomendados
+            </h2>
+          </div>
+          <Link
+            href="/catalog?sort=popular"
+            className="text-xs font-bold text-[#ff9000] hover:underline uppercase tracking-wide"
+          >
+            Ver Mais Vídeos Quentes →
           </Link>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+
+        <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {featuredVideos.map((v) => (
             <VideoCard key={v.id} video={v} />
           ))}
         </div>
       </section>
 
-      {/* Recently Published */}
-      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="font-serif text-2xl font-semibold text-white">
-            Recently Published
+      {/* 4. Vídeos Recentes / Lançamentos */}
+      <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
+        <div className="mb-4 flex items-center justify-between border-b border-[#222222] pb-3">
+          <h2 className="font-sans text-lg sm:text-xl font-black uppercase tracking-wider text-white">
+            Lançamentos Recentes no Noirvé
           </h2>
-          <Link href="/catalog" className="text-xs font-semibold text-rose-400 hover:text-rose-300">
-            Full catalog →
+          <Link
+            href="/catalog"
+            className="text-xs font-bold text-[#ff9000] hover:underline uppercase tracking-wide"
+          >
+            Ver Catálogo Geral →
           </Link>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+
+        <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {recentVideos.map((v) => (
             <VideoCard key={v.id} video={v} />
           ))}
         </div>
       </section>
 
-      {/* Benefits */}
-      <section className="mx-auto mt-16 max-w-7xl px-4 sm:px-6">
-        <div className="grid gap-6 rounded-2xl border border-white/10 bg-[#0e0e14] p-8 md:grid-cols-3">
-          <div className="flex gap-4">
-            <Tv className="h-8 w-8 shrink-0 text-rose-500" />
-            <div>
-              <h3 className="text-sm font-semibold text-white">4K HLS Streaming</h3>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                Smooth adaptive delivery with per-session signed temporary URLs.
-              </p>
-            </div>
-          </div>
-          <div className="flex gap-4">
-            <Lock className="h-8 w-8 shrink-0 text-purple-400" />
-            <div>
-              <h3 className="text-sm font-semibold text-white">Privacy &amp; Discreet Billing</h3>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                Zero card storage on our servers and one-click account deletion anytime.
-              </p>
-            </div>
-          </div>
-          <div className="flex gap-4">
-            <ShieldCheck className="h-8 w-8 shrink-0 text-emerald-400" />
-            <div>
-              <h3 className="text-sm font-semibold text-white">100% Verified 18+</h3>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                Every title passes licensing audit and 18 U.S.C. § 2257 age verification.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Pricing Plans */}
-      <PricingSection plans={plans} isAuthenticated={Boolean(user)} />
+      {/* 5. Seção de Planos VIP */}
+      <div className="mt-14 border-t border-[#1f1f1f] bg-[#0a0a0a] pt-10">
+        <PricingSection plans={plans} isAuthenticated={Boolean(user)} />
+      </div>
     </div>
   );
 }

@@ -1,22 +1,24 @@
 @import "tailwindcss";
 
 :root {
-  --bg-obsidian: #070709;
-  --bg-surface: #111116;
-  --bg-card: #16161d;
-  --accent-crimson: #e11d48;
-  --accent-plum: #7c3aed;
+  --bg-main: #000000;
+  --bg-header: #0f0f0f;
+  --bg-surface: #141414;
+  --bg-card: #181818;
+  --accent-orange: #ff9000;
+  --accent-orange-hover: #ffa31a;
+  --accent-red: #cc0000;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--bg-obsidian);
+  background-color: #000000;
   color: #f4f4f5;
 }
 
 body {
-  background: radial-gradient(circle at 20% 0%, rgba(124, 58, 237, 0.08), transparent 40%),
-    radial-gradient(circle at 80% 10%, rgba(225, 29, 72, 0.08), transparent 35%),
-    #070709;
+  background-color: #000000;
   min-height: 100vh;
+  color: #e5e5e5;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
