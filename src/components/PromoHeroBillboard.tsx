@@ -25,16 +25,16 @@ export function PromoHeroBillboard() {
     <div className="w-full">
       {/* 1. Large Billboard Banner (exact visual styling from screenshot) */}
       <div className="relative overflow-hidden bg-gradient-to-r from-[#e65c00] via-[#f77717] to-[#e65c00] border-b border-[#ff9000]/30 shadow-2xl">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between px-4 py-8 sm:py-10 md:flex-row sm:px-6 relative z-10">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between px-3 py-6 sm:px-6 sm:py-10 md:flex-row relative z-10">
           <div className="flex flex-col items-center md:items-start text-center md:text-left">
-            <span className="inline-block rounded bg-black/90 px-3 py-0.5 text-[11px] font-black uppercase tracking-widest text-[#ff9000] border border-[#ff9000]/40">
+            <span className="inline-block rounded bg-black/90 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-[#ff9000] border border-[#ff9000]/40">
               BLACK FRIDAY DEAL • ACESSO TOTAL
             </span>
-            <div className="mt-2 flex flex-wrap items-center justify-center md:justify-start gap-3">
-              <span className="font-serif text-2xl sm:text-4xl font-black tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+            <div className="mt-2 flex flex-wrap items-center justify-center md:justify-start gap-2 sm:gap-3">
+              <span className="font-serif text-xl sm:text-3xl md:text-4xl font-black tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
                 NOIRVÉ VIP
               </span>
-              <span className="font-sans text-3xl sm:text-5xl font-black uppercase tracking-tight text-white drop-shadow-[0_4px_8px_rgba(0,0,0,0.9)]">
+              <span className="font-sans text-2xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight text-white drop-shadow-[0_4px_8px_rgba(0,0,0,0.9)]">
                 7 DAYS FULL ACCESS
               </span>
             </div>
@@ -43,13 +43,13 @@ export function PromoHeroBillboard() {
             </p>
           </div>
 
-          <div className="mt-5 md:mt-0 flex shrink-0 items-center">
+          <div className="mt-4 md:mt-0 flex shrink-0 items-center">
             <Link
               href="/#planos"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#ffe600] px-8 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-2xl transition hover:bg-[#fff04d] hover:scale-105 active:scale-95 drop-shadow-[0_4px_6px_rgba(0,0,0,0.4)]"
+              className="inline-flex items-center gap-1.5 sm:gap-2 rounded-lg bg-[#ffe600] px-6 py-2.5 sm:px-8 sm:py-3.5 text-xs sm:text-sm font-black uppercase tracking-wider text-black shadow-2xl transition hover:bg-[#fff04d] hover:scale-105 active:scale-95 drop-shadow-[0_4px_6px_rgba(0,0,0,0.4)]"
             >
               <span>CONTINUE</span>
-              <ChevronRight className="h-5 w-5 stroke-[3]" />
+              <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 stroke-[3]" />
             </Link>
           </div>
         </div>
@@ -60,19 +60,20 @@ export function PromoHeroBillboard() {
       </div>
 
       {/* 2. Hot Categories / Tags Bar (exact visual styling from screenshot) */}
-      <div className="border-b border-[#222222] bg-[#121212] px-4 py-3">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 overflow-hidden">
-          <div className="flex shrink-0 items-center gap-1.5 text-xs font-bold text-white uppercase tracking-wider">
-            <Flame className="h-4 w-4 text-[#ff9000] fill-[#ff9000]" />
-            <span>Vídeos Quentes 🇧🇷</span>
+      <div className="border-b border-[#222222] bg-[#121212] px-3 sm:px-4 py-2 sm:py-3">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 sm:gap-3 overflow-hidden">
+          <div className="flex shrink-0 items-center gap-1 text-[11px] sm:text-xs font-bold text-white uppercase tracking-wider">
+            <Flame className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#ff9000] fill-[#ff9000]" />
+            <span className="hidden xs:inline">Vídeos Quentes 🇧🇷</span>
+            <span className="xs:hidden">Em Alta</span>
           </div>
 
-          <div className="flex flex-1 items-center gap-2 overflow-x-auto scrollbar-none py-0.5">
+          <div className="flex flex-1 items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-0.5">
             {HOT_TAGS.map((tag) => (
               <Link
                 key={tag.name}
                 href={`/catalog?category=${tag.slug}`}
-                className="shrink-0 rounded-full border border-[#2e2e2e] bg-[#1f1f1f] px-3.5 py-1 text-xs font-medium text-zinc-300 transition hover:border-[#ff9000] hover:bg-[#282828] hover:text-[#ff9000]"
+                className="shrink-0 rounded-full border border-[#2e2e2e] bg-[#1f1f1f] px-2.5 py-1 sm:px-3.5 sm:py-1 text-[11px] sm:text-xs font-medium text-zinc-300 transition hover:border-[#ff9000] hover:bg-[#282828] hover:text-[#ff9000]"
               >
                 {tag.name}
               </Link>
@@ -81,10 +82,10 @@ export function PromoHeroBillboard() {
 
           <Link
             href="/catalog"
-            className="shrink-0 rounded-full bg-[#242424] p-1.5 text-zinc-400 hover:bg-[#333333] hover:text-white transition"
+            className="shrink-0 rounded-full bg-[#242424] p-1 sm:p-1.5 text-zinc-400 hover:bg-[#333333] hover:text-white transition"
             title="Ver todos"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </Link>
         </div>
       </div>

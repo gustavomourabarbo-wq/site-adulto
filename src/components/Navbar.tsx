@@ -116,7 +116,7 @@ export function Navbar({
         {/* 2. Main Navigation Bar */}
         <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-2.5 sm:px-6">
           {/* Left: Menu Toggle + Orientation + Logo */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Hamburger Button: Funciona em Desktop e Mobile */}
             <button
               onClick={() => {
@@ -184,17 +184,17 @@ export function Navbar({
 
             {/* Logo Noirvé Oficial (estilo Pornhub: NOIR branco + VÉ em badge laranja) */}
             <Link href="/" className="flex items-center tracking-tighter">
-              <span className="font-black text-2xl tracking-tighter text-white">NOIR</span>
-              <span className="ml-1 rounded bg-[#ff9000] px-1.5 py-0.5 font-black text-xl text-black leading-none">
+              <span className="font-black text-xl sm:text-2xl tracking-tighter text-white">NOIR</span>
+              <span className="ml-1 rounded bg-[#ff9000] px-1.5 py-0.5 font-black text-lg sm:text-xl text-black leading-none">
                 VÉ
               </span>
             </Link>
           </div>
 
-          {/* Center: Search Bar */}
+          {/* Center: Search Bar (Desktop) */}
           <form
             onSubmit={handleSearch}
-            className="relative mx-3 flex flex-1 max-w-xl items-center"
+            className="relative mx-3 hidden md:flex flex-1 max-w-xl items-center"
           >
             <input
               type="text"
@@ -217,11 +217,11 @@ export function Navbar({
             {/* Orange Pill Button */}
             <Link
               href="/#planos"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#ff9000] px-3.5 py-1.5 text-xs font-bold text-black shadow-md transition hover:bg-[#ffa31a] active:scale-95 uppercase tracking-wide"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#ff9000] px-3 py-1.5 text-xs font-bold text-black shadow-md transition hover:bg-[#ffa31a] active:scale-95 uppercase tracking-wide"
             >
               <Crown className="h-3.5 w-3.5 fill-current" />
               <span className="hidden sm:inline">ASSINAR VIP</span>
-              <span className="sm:hidden">VIP</span>
+              <span className="sm:hidden text-[11px]">VIP</span>
             </Link>
 
             {/* Upload Button */}
@@ -235,7 +235,7 @@ export function Navbar({
 
             {/* User Profile / Login */}
             {user ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 {user.role === "ADMIN" && (
                   <Link
                     href="/admin"
@@ -247,7 +247,7 @@ export function Navbar({
                 )}
                 <Link
                   href="/account"
-                  className="flex items-center gap-1.5 rounded-full bg-[#1c1c1c] py-1 px-2.5 text-xs text-zinc-200 hover:bg-[#282828] transition"
+                  className="flex items-center gap-1.5 rounded-full bg-[#1c1c1c] py-1 px-2 sm:px-2.5 text-xs text-zinc-200 hover:bg-[#282828] transition"
                 >
                   <div className="h-5 w-5 rounded-full bg-[#ff9000] text-black font-bold flex items-center justify-center text-[10px]">
                     {user.displayName.charAt(0).toUpperCase()}
@@ -256,17 +256,17 @@ export function Navbar({
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="cursor-pointer rounded-full p-2 text-zinc-400 hover:bg-[#1c1c1c] hover:text-rose-400 transition"
+                  className="cursor-pointer rounded-full p-1.5 sm:p-2 text-zinc-400 hover:bg-[#1c1c1c] hover:text-rose-400 transition"
                   title="Sair"
                 >
                   <LogOut className="h-4 w-4" />
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/login"
-                  className="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs font-semibold text-zinc-200 hover:bg-white/10 transition"
+                  className="rounded-full border border-white/20 bg-white/5 px-2.5 sm:px-3 py-1 text-xs font-semibold text-zinc-200 hover:bg-white/10 transition"
                 >
                   Entrar
                 </Link>
@@ -281,18 +281,38 @@ export function Navbar({
           </div>
         </div>
 
-        {/* 3. Sub-Navigation Tabs */}
-        <div className="relative border-t border-[#1f1f1f] bg-[#0c0c0c] px-4">
-          <div className="mx-auto flex max-w-7xl items-center gap-6 text-xs font-bold uppercase tracking-wider text-zinc-300">
+        {/* 2.1 Mobile Search Bar (Dedicated Full Width Row on Mobile) */}
+        <div className="md:hidden px-3 pb-2.5 pt-0.5">
+          <form onSubmit={handleSearch} className="relative flex w-full items-center">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar no Noirvé..."
+              className="w-full rounded-full border border-[#2a2a2a] bg-[#1a1a1a] py-2 pr-10 pl-4 text-xs text-white placeholder-zinc-500 outline-none transition focus:border-[#ff9000] focus:bg-[#202020]"
+            />
+            <button
+              type="submit"
+              className="absolute right-3 cursor-pointer text-zinc-400 hover:text-[#ff9000] transition"
+              title="Buscar"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+          </form>
+        </div>
+
+        {/* 3. Sub-Navigation Tabs (Horizontal Swipe on Mobile with overflow-x-auto) */}
+        <div className="relative border-t border-[#1f1f1f] bg-[#0c0c0c] px-3 overflow-x-auto scrollbar-none">
+          <div className="mx-auto flex min-w-max items-center gap-4 sm:gap-6 text-xs font-bold uppercase tracking-wider text-zinc-300">
             <Link
               href="/"
-              className="border-b-2 border-[#ff9000] py-2.5 text-white hover:text-white"
+              className="border-b-2 border-[#ff9000] py-2 sm:py-2.5 text-white hover:text-white"
             >
               Página Principal
             </Link>
             <Link
               href="/catalog"
-              className="border-b-2 border-transparent py-2.5 hover:border-zinc-500 hover:text-white transition"
+              className="border-b-2 border-transparent py-2 sm:py-2.5 hover:border-zinc-500 hover:text-white transition"
             >
               Vídeos
             </Link>
@@ -303,7 +323,7 @@ export function Navbar({
                 setCategoriesOpen(!categoriesOpen);
                 setGenderOpen(false);
               }}
-              className={`cursor-pointer border-b-2 py-2.5 transition flex items-center gap-1 font-bold ${
+              className={`cursor-pointer border-b-2 py-2 sm:py-2.5 transition flex items-center gap-1 font-bold ${
                 categoriesOpen
                   ? "border-[#ff9000] text-[#ff9000]"
                   : "border-transparent text-zinc-300 hover:border-zinc-500 hover:text-white"
@@ -317,31 +337,31 @@ export function Navbar({
 
             <Link
               href="/catalog?tier=FREE"
-              className="border-b-2 border-transparent py-2.5 hover:border-zinc-500 hover:text-white transition text-emerald-400"
+              className="border-b-2 border-transparent py-2 sm:py-2.5 hover:border-zinc-500 hover:text-white transition text-emerald-400"
             >
               Grátis (Free)
             </Link>
             <Link
               href="/catalog?tier=PREMIUM"
-              className="border-b-2 border-transparent py-2.5 hover:border-zinc-500 hover:text-white transition text-[#ff9000]"
+              className="border-b-2 border-transparent py-2 sm:py-2.5 hover:border-zinc-500 hover:text-white transition text-[#ff9000]"
             >
               Lançamentos VIP
             </Link>
             <Link
               href="/catalog?sort=popular"
-              className="border-b-2 border-transparent py-2.5 hover:border-zinc-500 hover:text-white transition"
+              className="border-b-2 border-transparent py-2 sm:py-2.5 hover:border-zinc-500 hover:text-white transition"
             >
               Mais Populares
             </Link>
             <Link
               href="/#planos"
-              className="border-b-2 border-transparent py-2.5 hover:border-zinc-500 hover:text-white transition text-rose-400"
+              className="border-b-2 border-transparent py-2 sm:py-2.5 hover:border-zinc-500 hover:text-white transition text-rose-400"
             >
               Planos &amp; Preços
             </Link>
             <Link
               href="/legal/compliance"
-              className="border-b-2 border-transparent py-2.5 hover:border-zinc-500 hover:text-white transition text-zinc-400"
+              className="border-b-2 border-transparent py-2 sm:py-2.5 hover:border-zinc-500 hover:text-white transition text-zinc-400"
             >
               18+ Verificado
             </Link>
@@ -349,14 +369,23 @@ export function Navbar({
 
           {/* Mega-Dropdown de Categorias (Abre ao Clicar em "Categorias") */}
           {categoriesOpen && (
-            <div className="absolute left-0 right-0 top-full border-b border-[#2b2b2b] bg-[#101014] p-5 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="absolute left-0 right-0 top-full border-b border-[#2b2b2b] bg-[#101014] p-3 sm:p-5 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150 max-h-[85vh] overflow-y-auto">
               <div className="mx-auto max-w-7xl">
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-[#222222] pb-3">
-                  <div className="flex items-center gap-2">
-                    <Folder className="h-4 w-4 text-[#ff9000]" />
-                    <h3 className="font-sans text-sm font-black uppercase tracking-wider text-white">
-                      Explorar Categorias ({filteredCategories.length})
-                    </h3>
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 border-b border-[#222222] pb-3">
+                  <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+                    <div className="flex items-center gap-2">
+                      <Folder className="h-4 w-4 text-[#ff9000]" />
+                      <h3 className="font-sans text-xs sm:text-sm font-black uppercase tracking-wider text-white">
+                        Explorar Categorias ({filteredCategories.length})
+                      </h3>
+                    </div>
+                    <button
+                      onClick={() => setCategoriesOpen(false)}
+                      className="sm:hidden cursor-pointer rounded border border-[#333] p-1 text-zinc-400 hover:bg-[#222] hover:text-white"
+                      title="Fechar"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
                   </div>
 
                   <div className="flex items-center gap-2 w-full sm:w-80">
@@ -373,7 +402,7 @@ export function Navbar({
                     </div>
                     <button
                       onClick={() => setCategoriesOpen(false)}
-                      className="cursor-pointer rounded border border-[#333] p-1.5 text-zinc-400 hover:bg-[#222] hover:text-white"
+                      className="hidden sm:inline-flex cursor-pointer rounded border border-[#333] p-1.5 text-zinc-400 hover:bg-[#222] hover:text-white"
                       title="Fechar"
                     >
                       <X className="h-4 w-4" />
@@ -381,14 +410,14 @@ export function Navbar({
                   </div>
                 </div>
 
-                <div className="mt-4 max-h-80 overflow-y-auto pr-2">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                <div className="mt-3 sm:mt-4 max-h-72 overflow-y-auto pr-1 sm:pr-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 sm:gap-2">
                     {filteredCategories.map((c) => (
                       <Link
                         key={c.id}
                         href={`/catalog?category=${c.slug}`}
                         onClick={() => setCategoriesOpen(false)}
-                        className="truncate rounded-md border border-[#222222] bg-[#181818] px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-[#ff9000] hover:bg-[#242424] hover:text-[#ff9000]"
+                        className="truncate rounded-md border border-[#222222] bg-[#181818] px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-semibold text-zinc-300 transition hover:border-[#ff9000] hover:bg-[#242424] hover:text-[#ff9000]"
                       >
                         {c.name}
                       </Link>
@@ -396,7 +425,7 @@ export function Navbar({
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[#222222] pt-3 text-[11px] text-zinc-400">
+                <div className="mt-3 sm:mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between border-t border-[#222222] pt-3 text-[10px] sm:text-[11px] text-zinc-400 gap-1.5 sm:gap-0">
                   <span>Clique em qualquer categoria para filtrar os vídeos correspondentes.</span>
                   <Link
                     href="/catalog"

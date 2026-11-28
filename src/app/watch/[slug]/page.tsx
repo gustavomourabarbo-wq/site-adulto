@@ -24,7 +24,7 @@ export default async function WatchPage({
   const tags: string[] = JSON.parse(video.tagsJson || "[]");
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
       <VideoPlayerClient
         slug={video.slug}
         title={video.title}
@@ -33,7 +33,7 @@ export default async function WatchPage({
       />
 
       {video.requiredTier !== "FREE" && (
-        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-rose-500/30 bg-gradient-to-r from-rose-950/40 via-purple-950/30 to-black p-4">
+        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 rounded-xl border border-rose-500/30 bg-gradient-to-r from-rose-950/40 via-purple-950/30 to-black p-3.5 sm:p-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-600/25 text-rose-300">
               <Sparkles className="h-5 w-5" />
@@ -49,14 +49,14 @@ export default async function WatchPage({
           </div>
           <Link
             href="/#planos"
-            className="shrink-0 rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-5 py-2.5 text-xs font-bold text-white shadow hover:brightness-110"
+            className="w-full sm:w-auto text-center shrink-0 rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-5 py-2.5 text-xs font-bold text-white shadow hover:brightness-110"
           >
             Assinar Plano {video.requiredTier}
           </Link>
         </div>
       )}
 
-      <div className="mt-6 flex flex-col justify-between gap-6 border-b border-white/10 pb-6 md:flex-row md:items-start">
+      <div className="mt-6 flex flex-col justify-between gap-4 sm:gap-6 border-b border-white/10 pb-6 md:flex-row md:items-start">
         <div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
             <span className="rounded bg-rose-600/20 px-2 py-0.5 font-semibold text-rose-300">
@@ -68,7 +68,7 @@ export default async function WatchPage({
             <span>•</span>
             <span>{video.viewsCount.toLocaleString("en-US")} views</span>
           </div>
-          <h1 className="mt-2 font-serif text-3xl font-semibold text-white">
+          <h1 className="mt-2 font-serif text-xl sm:text-2xl md:text-3xl font-semibold text-white">
             {video.title}
           </h1>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-300">

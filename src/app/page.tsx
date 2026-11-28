@@ -82,23 +82,23 @@ export default async function HomePage() {
       <CategoriesMenu categories={categories} />
 
       {/* 3. Vídeos em Destaque (Estilo Pornhub) */}
-      <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
-        <div className="mb-4 flex items-center justify-between border-b border-[#222222] pb-3">
-          <div className="flex items-center gap-2">
-            <Flame className="h-5 w-5 text-[#ff9000] fill-[#ff9000]" />
-            <h2 className="font-sans text-lg sm:text-xl font-black uppercase tracking-wider text-white">
-              Vídeos em Destaque &amp; Recomendados
+      <section className="mx-auto max-w-7xl px-3 sm:px-6 pt-6 sm:pt-10">
+        <div className="mb-3 sm:mb-4 flex items-center justify-between border-b border-[#222222] pb-2.5 sm:pb-3">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <Flame className="h-4 w-4 sm:h-5 sm:w-5 text-[#ff9000] fill-[#ff9000]" />
+            <h2 className="font-sans text-sm sm:text-lg md:text-xl font-black uppercase tracking-wider text-white">
+              Vídeos em Destaque
             </h2>
           </div>
           <Link
             href="/catalog?sort=popular"
-            className="text-xs font-bold text-[#ff9000] hover:underline uppercase tracking-wide"
+            className="text-[11px] sm:text-xs font-bold text-[#ff9000] hover:underline uppercase tracking-wide shrink-0"
           >
-            Ver Mais Vídeos Quentes →
+            Ver Mais →
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-4 md:gap-5">
           {featuredVideos.map((v) => (
             <VideoCard key={v.id} video={v} />
           ))}
@@ -106,20 +106,20 @@ export default async function HomePage() {
       </section>
 
       {/* 4. Vídeos Recentes / Lançamentos */}
-      <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
-        <div className="mb-4 flex items-center justify-between border-b border-[#222222] pb-3">
-          <h2 className="font-sans text-lg sm:text-xl font-black uppercase tracking-wider text-white">
-            Lançamentos Recentes no Noirvé
+      <section className="mx-auto max-w-7xl px-3 sm:px-6 pt-8 sm:pt-12">
+        <div className="mb-3 sm:mb-4 flex items-center justify-between border-b border-[#222222] pb-2.5 sm:pb-3">
+          <h2 className="font-sans text-sm sm:text-lg md:text-xl font-black uppercase tracking-wider text-white">
+            Lançamentos Recentes
           </h2>
           <Link
             href="/catalog"
-            className="text-xs font-bold text-[#ff9000] hover:underline uppercase tracking-wide"
+            className="text-[11px] sm:text-xs font-bold text-[#ff9000] hover:underline uppercase tracking-wide shrink-0"
           >
-            Ver Catálogo Geral →
+            Catálogo Geral →
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-4 md:gap-5">
           {recentVideos.map((v) => (
             <VideoCard key={v.id} video={v} />
           ))}

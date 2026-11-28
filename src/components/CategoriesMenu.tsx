@@ -25,18 +25,18 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
   const topCategories = useMemo(() => categories.slice(0, 6), [categories]);
 
   return (
-    <section className="relative mx-auto max-w-7xl px-4 pt-10 sm:px-6 z-20">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0d0d12]/90 p-3.5 backdrop-blur-md">
+    <section className="relative mx-auto max-w-7xl px-3 sm:px-6 pt-6 sm:pt-10 z-20">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-xl sm:rounded-2xl border border-white/10 bg-[#0d0d12]/90 p-2.5 sm:p-3.5 backdrop-blur-md">
         {/* Botão de Menu de Categorias */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="cursor-pointer inline-flex items-center gap-2 rounded-md bg-[#ff9000] px-4 py-2 text-xs font-bold text-black shadow-md transition hover:bg-[#ffa31a] active:scale-95 uppercase tracking-wide"
+            className="cursor-pointer inline-flex items-center gap-1.5 sm:gap-2 rounded-md bg-[#ff9000] px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-black shadow-md transition hover:bg-[#ffa31a] active:scale-95 uppercase tracking-wide"
           >
-            <Folder className="h-4 w-4" />
-            <span>Explorar Categorias ({categories.length})</span>
+            <Folder className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Categorias ({categories.length})</span>
             <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+              className={`h-3 w-3 sm:h-3.5 sm:w-3.5 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
             />
           </button>
 
@@ -56,9 +56,9 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
 
         <Link
           href="/catalog"
-          className="text-xs font-bold text-[#ff9000] hover:underline transition uppercase tracking-wider"
+          className="text-[11px] sm:text-xs font-bold text-[#ff9000] hover:underline transition uppercase tracking-wider"
         >
-          Ver Catálogo Completo →
+          Ver Todas →
         </Link>
       </div>
 
