@@ -10,5 +10,12 @@
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "noirve-db",
+      "database_id": "5427f5dd-c153-4729-96f6-3454c2892981"
+    }
+  ]
 }
