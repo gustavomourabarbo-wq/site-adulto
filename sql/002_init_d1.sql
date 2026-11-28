@@ -1,9 +1,3 @@
--- ==============================================================================
--- NOIRVÉ — Script SQL para Cloudflare D1 (SQLite)
--- Execute via Wrangler: npx wrangler d1 execute noirve-db --remote --file=sql/002_init_d1.sql
--- Ou cole no Console SQL do Cloudflare D1 Dashboard.
--- ==============================================================================
-
 CREATE TABLE IF NOT EXISTS "User" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "email" TEXT NOT NULL UNIQUE,
@@ -242,7 +236,6 @@ CREATE TABLE IF NOT EXISTS "SiteSetting" (
     "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Dados iniciais obrigatórios (Planos + Categorias + Usuário Admin + Cupom)
 INSERT OR IGNORE INTO "Plan" ("id", "slug", "name", "description", "monthlyPriceCents", "annualPriceCents", "currency", "tierLevel", "trialDays", "featuresJson", "isActive", "sortOrder") VALUES
   ('plan_basic', 'basic', 'BASIC', 'Acesso essencial ao catálogo selecionado em Full HD 1080p.', 990, 9900, 'USD', 1, 0, '["Catálogo Basic em Full HD 1080p","Streaming HLS adaptativo com URLs protegidas","Histórico de visualização sincronizado","Suporte multi-dispositivo (1 tela)"]', 1, 1),
   ('plan_premium', 'premium', 'PREMIUM', 'Experiência completa com lançamentos semanais, séries exclusivas e 4K.', 1990, 19900, 'USD', 2, 0, '["Todo o catálogo Basic + lançamentos Premium","Qualidade Ultra HD 4K quando disponível","Acesso antecipado a coleções exclusivas","Até 2 telas simultâneas"]', 1, 2),
