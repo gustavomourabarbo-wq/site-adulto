@@ -17,9 +17,9 @@ const S6XPAY_CHECKOUT_URLS: Record<string, string> = {
   vip_MONTHLY: "https://pay.s6xpay.com/krJH2sOl-RP37ITAV",
 
   // Planos Anuais (com desconto)
-  basic_ANNUAL: "https://pay.s6xpay.com/5lR3740w-T0D1K0K6",
-  premium_ANNUAL: "https://pay.s6xpay.com/zHhqQARw-JVTFOYMQ",
-  vip_ANNUAL: "https://pay.s6xpay.com/V3JVuKVb-INZILLA1",
+  basic_ANNUAL: "https://pay.s6xpay.com/FwHS7FXZ-IQWZZTCK",
+  premium_ANNUAL: "https://pay.s6xpay.com/gRqlaxUT-TJTRA4US",
+  vip_ANNUAL: "https://pay.s6xpay.com/l1kHhvvF-OJFYQBY4",
 };
 
 export class S6xpayGateway implements PaymentGateway {

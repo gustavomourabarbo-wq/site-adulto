@@ -25,21 +25,27 @@ export function PricingSection({
 }) {
   const router = useRouter();
   const [cycle, setCycle] = useState<"MONTHLY" | "ANNUAL">("MONTHLY");
-  const [currency, setCurrency] = useState<"USD" | "EUR" | "BRL">("USD");
   const [couponCode, setCouponCode] = useState("");
   const [loadingSlug, setLoadingSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const fxRate: Record<"USD" | "EUR" | "BRL", { symbol: string; rate: number }> = {
-    USD: { symbol: "US$", rate: 1 },
-    EUR: { symbol: "€", rate: 0.92 },
-    BRL: { symbol: "R$", rate: 5.75 },
+  // Preços oficiais garantidos em BRL (R$)
+  const fixedPrices: Record<string, { monthly: number; annual: number }> = {
+    basic: { monthly: 2990, annual: 29090 },
+    premium: { monthly: 4990, annual: 49090 },
+    vip: { monthly: 8990, annual: 89090 },
   };
 
-  function formatPrice(cents: number) {
-    const { symbol, rate } = fxRate[currency];
-    const value = ((cents / 100) * rate).toFixed(2).replace(".", ",");
-    return `${symbol} ${value}`;
+  function formatPrice(planSlug: string, fallbackCents: number) {
+    const slug = planSlug.toLowerCase();
+    const config = fixedPrices[slug];
+    const cents = config
+      ? cycle === "ANNUAL"
+        ? config.annual
+        : config.monthly
+      : fallbackCents;
+    const value = (cents / 100).toFixed(2).replace(".", ",");
+    return `R$ ${value}`;
   }
 
   async function handleSubscribe(planSlug: string) {
@@ -57,7 +63,7 @@ export function PricingSection({
         body: JSON.stringify({
           planSlug,
           billingCycle: cycle,
-          currency,
+          currency: "BRL",
           couponCode: couponCode.trim() || undefined,
         }),
       });
@@ -85,7 +91,7 @@ export function PricingSection({
           Acesso Total Ilimitado em 4K
         </h2>
         <p className="mx-auto mt-2 max-w-2xl text-xs sm:text-sm text-zinc-400">
-          Cobrança 100% discreta no cartão de crédito ou Pix. Desbloqueie todo o catálogo sem anúncios e cancele quando quiser.
+          Pagamento 100% discreto via Pix instantâneo ou Cartão de Crédito. Desbloqueie todo o catálogo sem anúncios.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -104,20 +110,9 @@ export function PricingSection({
                 cycle === "ANNUAL" ? "bg-[#ff9000] text-black shadow" : "text-zinc-400 hover:text-white"
               }`}
             >
-              Anual (2 meses grátis)
+              Anual (Acesso 1 Ano)
             </button>
           </div>
-
-          <select
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value as "USD" | "EUR" | "BRL")}
-            aria-label="Currency"
-            className="rounded-xl border border-[#262626] bg-[#141414] px-3 py-2 text-xs font-semibold text-zinc-200 outline-none"
-          >
-            <option value="BRL">BRL (R$ Real)</option>
-            <option value="USD">USD (US$ Dólar)</option>
-            <option value="EUR">EUR (€ Euro)</option>
-          </select>
 
           <input
             type="text"
@@ -133,7 +128,7 @@ export function PricingSection({
       <div className="grid gap-6 md:grid-cols-3">
         {plans.map((plan) => {
           const features: string[] = JSON.parse(plan.featuresJson || "[]");
-          const priceCents =
+          const rawPriceCents =
             cycle === "ANNUAL" ? plan.annualPriceCents : plan.monthlyPriceCents;
           const isHighlight = plan.slug === "premium";
 
@@ -159,10 +154,10 @@ export function PricingSection({
 
                 <div className="mt-6 flex items-baseline gap-1.5">
                   <span className="text-3xl font-bold text-white">
-                    {formatPrice(priceCents)}
+                    {formatPrice(plan.slug, rawPriceCents)}
                   </span>
-                  <span className="text-xs text-zinc-400">
-                    / {cycle === "ANNUAL" ? "year" : "month"}
+                  <span className="text-xs text-zinc-400 font-semibold">
+                    / {cycle === "ANNUAL" ? "ano" : "mês"}
                   </span>
                 </div>
 

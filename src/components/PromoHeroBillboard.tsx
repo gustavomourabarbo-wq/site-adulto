@@ -28,18 +28,18 @@ export function PromoHeroBillboard() {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between px-3 py-6 sm:px-6 sm:py-10 md:flex-row relative z-10">
           <div className="flex flex-col items-center md:items-start text-center md:text-left">
             <span className="inline-block rounded bg-black/90 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-[#ff9000] border border-[#ff9000]/40">
-              BLACK FRIDAY DEAL • ACESSO TOTAL
+              OFERTA EXCLUSIVA • ACESSO TOTAL VIP
             </span>
             <div className="mt-2 flex flex-wrap items-center justify-center md:justify-start gap-2 sm:gap-3">
               <span className="font-serif text-xl sm:text-3xl md:text-4xl font-black tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
                 NOIRVÉ VIP
               </span>
               <span className="font-sans text-2xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight text-white drop-shadow-[0_4px_8px_rgba(0,0,0,0.9)]">
-                7 DAYS FULL ACCESS
+                ACESSO ILIMITADO 4K
               </span>
             </div>
             <p className="mt-1 text-xs sm:text-sm font-semibold text-black/80 max-w-xl">
-              Assine e tenha acesso ilimitado a mais de 1.000 produções 4K sem anúncios e com total discrição.
+              Assine e tenha acesso ilimitado a produções exclusivas em 4K sem anúncios e com total discrição via Pix e Cartão.
             </p>
           </div>
 
@@ -48,7 +48,7 @@ export function PromoHeroBillboard() {
               href="/#planos"
               className="inline-flex items-center gap-1.5 sm:gap-2 rounded-lg bg-[#ffe600] px-6 py-2.5 sm:px-8 sm:py-3.5 text-xs sm:text-sm font-black uppercase tracking-wider text-black shadow-2xl transition hover:bg-[#fff04d] hover:scale-105 active:scale-95 drop-shadow-[0_4px_6px_rgba(0,0,0,0.4)]"
             >
-              <span>CONTINUE</span>
+              <span>ASSINAR AGORA</span>
               <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 stroke-[3]" />
             </Link>
           </div>

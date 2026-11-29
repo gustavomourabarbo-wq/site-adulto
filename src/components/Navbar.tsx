@@ -100,7 +100,7 @@ export function Navbar({
               <span className="hover:text-zinc-200 cursor-pointer">SITES</span>
               <span className="hover:text-zinc-200 cursor-pointer">SHOP</span>
               <Link href="/legal/compliance" className="hover:text-zinc-200">
-                TRUST &amp; SAFETY (18+)
+                SEGURANÇA &amp; CONFORMIDADE (18+)
               </Link>
             </div>
             <div className="flex items-center gap-3">

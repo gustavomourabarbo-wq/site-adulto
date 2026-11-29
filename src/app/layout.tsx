@@ -25,9 +25,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "NOIRVÉ — Premium Adult Streaming 18+",
+  title: "NOIRVÉ — Streaming Adulto Premium 18+",
   description:
-    "International subscription-based adult cinema platform. Strictly for adults 18+.",
+    "Plataforma exclusiva de produções adultas e cinema premium em 4K. Estritamente para maiores de 18 anos.",
 };
 
 export default async function RootLayout({
@@ -54,7 +54,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
+    <html lang="pt-BR" className={`${sans.variable} ${serif.variable}`}>
       <body className="font-sans antialiased selection:bg-[#ff9000] selection:text-black bg-black text-white">
         <AgeGateModal initialVerified={ageVerified} />
         <Navbar
