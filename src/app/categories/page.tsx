@@ -37,18 +37,26 @@ export default async function CategoriesPage({
 
   // Categorias em Destaque
   const hotCategorySlugs = [
+    "amateur",
     "amador",
+    "couples",
     "casais",
+    "teen",
     "novinhas",
+    "blonde",
     "loiras",
+    "brunette",
     "morenas",
     "milf",
     "anal",
+    "massage",
     "massagem",
     "pov",
     "creampie",
     "blowjob",
     "big-ass",
+    "big-tits",
+    "latina",
   ];
   const hotCategories = categories.filter((c) =>
     hotCategorySlugs.includes(c.slug.toLowerCase())

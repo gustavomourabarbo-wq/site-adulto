@@ -24,20 +24,31 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
 
   const topCategories = useMemo(() => {
     const popularSlugs = [
+      "amateur",
       "amador",
+      "couples",
       "casais",
+      "teen",
       "novinhas",
+      "blonde",
       "loiras",
+      "brunette",
       "morenas",
       "milf",
       "anal",
+      "massage",
       "massagem",
       "pov",
       "creampie",
       "blowjob",
       "big-ass",
+      "big-tits",
+      "latina",
+      "interracial",
     ];
-    const found = categories.filter((c) => popularSlugs.includes(c.slug.toLowerCase()));
+    const found = categories.filter((c) =>
+      popularSlugs.includes(c.slug.toLowerCase())
+    );
     return found.length > 0 ? found : categories.slice(0, 12);
   }, [categories]);
 

@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { VideoCard } from "@/components/VideoCard";
 import { CategoriesMenu } from "@/components/CategoriesMenu";
+import { resolveCategorySlug } from "@/lib/categories";
 
 export const dynamic = "force-dynamic";
 
@@ -12,42 +13,96 @@ export default async function CatalogPage({
   searchParams: Promise<{ category?: string; q?: string; sort?: string; tier?: string }>;
 }) {
   const sp = await searchParams;
-  const categorySlug = sp.category || "all";
+  const rawCategorySlug = sp.category || "all";
+  const categorySlug = resolveCategorySlug(rawCategorySlug);
   const q = sp.q?.trim() || "";
   const sort = sp.sort || "recent";
   const tier = sp.tier?.toUpperCase() || "";
 
+  // Busca todas as categorias para filtros e mapeamento
+  const categories = await prisma.category.findMany({
+    orderBy: { name: "asc" },
+  });
+
+  const matchedCat =
+    categorySlug !== "all"
+      ? categories.find(
+          (c) =>
+            c.slug.toLowerCase() === categorySlug.toLowerCase() ||
+            c.slug.toLowerCase() === rawCategorySlug.toLowerCase() ||
+            c.name.toLowerCase() === rawCategorySlug.toLowerCase() ||
+            c.id === rawCategorySlug
+        )
+      : null;
+
   // Filtra apenas vídeos publicados com streaming oficial (embed) funcional
-  const where: Record<string, unknown> = {
-    status: "PUBLISHED",
-    storageProvider: "embed",
-  };
-  if (categorySlug !== "all") where.category = { slug: categorySlug };
-  if (["FREE", "BASIC", "PREMIUM", "VIP"].includes(tier)) where.requiredTier = tier;
-  if (sort === "exclusive") where.isExclusive = true;
-  if (q) {
-    where.OR = [
-      { title: { contains: q } },
-      { description: { contains: q } },
-      { producerName: { contains: q } },
-    ];
+  const conditions: Array<Record<string, unknown>> = [
+    { status: "PUBLISHED" },
+    { storageProvider: "embed" },
+  ];
+
+  if (categorySlug !== "all") {
+    if (matchedCat) {
+      conditions.push({
+        OR: [
+          { categoryId: matchedCat.id },
+          { tagsJson: { contains: matchedCat.slug } },
+          { tagsJson: { contains: rawCategorySlug } },
+          { tagsJson: { contains: matchedCat.name.toLowerCase() } },
+          { title: { contains: matchedCat.name } },
+        ],
+      });
+    } else {
+      conditions.push({
+        OR: [
+          { tagsJson: { contains: categorySlug } },
+          { tagsJson: { contains: rawCategorySlug } },
+          { title: { contains: rawCategorySlug } },
+        ],
+      });
+    }
   }
+
+  if (["FREE", "BASIC", "PREMIUM", "VIP"].includes(tier)) {
+    conditions.push({ requiredTier: tier });
+  }
+
+  if (sort === "exclusive") {
+    conditions.push({ isExclusive: true });
+  }
+
+  if (q) {
+    conditions.push({
+      OR: [
+        { title: { contains: q } },
+        { description: { contains: q } },
+        { producerName: { contains: q } },
+      ],
+    });
+  }
+
+  const where = conditions.length === 1 ? conditions[0] : { AND: conditions };
 
   const orderBy =
     sort === "popular" ? { viewsCount: "desc" as const } : { publishedAt: "desc" as const };
 
-  const [categories, videos] = await Promise.all([
-    prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.video.findMany({ where, include: { category: true }, orderBy, take: 48 }),
-  ]);
+  const videos = await prisma.video.findMany({
+    where,
+    include: { category: true },
+    orderBy,
+    take: 60,
+  });
 
   return (
     <div className="mx-auto max-w-7xl px-3 sm:px-6 py-6 sm:py-8 bg-[#000000] text-white min-h-screen">
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between border-b border-[#222222] pb-4">
         <div>
-          <h1 className="font-sans text-xl sm:text-2xl font-black uppercase tracking-wider text-white">Catálogo de Vídeos</h1>
+          <h1 className="font-sans text-xl sm:text-2xl font-black uppercase tracking-wider text-white">
+            {matchedCat ? `Catálogo — ${matchedCat.name}` : "Catálogo de Vídeos"}
+          </h1>
           <p className="mt-1 text-xs text-zinc-400">
             {videos.length} vídeo(s) encontrado(s)
+            {matchedCat && <span className="text-[#ff9000] ml-1 font-semibold">• Categoria: {matchedCat.name}</span>}
           </p>
         </div>
 
@@ -66,10 +121,10 @@ export default async function CatalogPage({
           <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto">
             <select
               name="category"
-              defaultValue={categorySlug}
+              defaultValue={matchedCat?.slug || categorySlug}
               className="rounded-lg border border-[#2b2b2b] bg-[#1a1a1a] px-3 py-2 text-xs text-zinc-200 outline-none focus:border-[#ff9000]"
             >
-              <option value="all">Categorias ({categories.length})</option>
+              <option value="all">Todas as Categorias ({categories.length})</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.slug}>
                   {c.name}

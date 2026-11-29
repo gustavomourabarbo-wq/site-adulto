@@ -16,7 +16,7 @@ import {
   Flame,
   Sparkles,
 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 
 interface NavUser {
   id: string;
@@ -44,25 +44,41 @@ export function Navbar({
   const [genderOpen, setGenderOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [categorySearch, setCategorySearch] = useState("");
+  const [activeCategories, setActiveCategories] = useState<CategoryNav[]>(categories);
+
+  useEffect(() => {
+    if (categories && categories.length > 0) {
+      setActiveCategories(categories);
+    } else {
+      fetch("/api/categories")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.categories && Array.isArray(data.categories)) {
+            setActiveCategories(data.categories);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [categories]);
 
   const filteredCategories = useMemo(() => {
-    if (!categorySearch.trim()) return categories;
+    if (!categorySearch.trim()) return activeCategories;
     const term = categorySearch.toLowerCase();
-    return categories.filter(
+    return activeCategories.filter(
       (c) => c.name.toLowerCase().includes(term) || c.slug.toLowerCase().includes(term)
     );
-  }, [categories, categorySearch]);
+  }, [activeCategories, categorySearch]);
 
   const topTags = useMemo(
     () => [
-      { name: "Amador", slug: "amador" },
-      { name: "Casais", slug: "casais" },
-      { name: "Novinhas", slug: "novinhas" },
-      { name: "Loiras", slug: "loiras" },
-      { name: "Morenas", slug: "morenas" },
+      { name: "Amador", slug: "amateur" },
+      { name: "Casais", slug: "couples" },
+      { name: "Novinhas", slug: "teen" },
+      { name: "Loiras", slug: "blonde" },
+      { name: "Morenas", slug: "brunette" },
       { name: "Milf", slug: "milf" },
       { name: "Anal", slug: "anal" },
-      { name: "Massagem", slug: "massagem" },
+      { name: "Massagem", slug: "massage" },
       { name: "POV", slug: "pov" },
       { name: "Creampie", slug: "creampie" },
       { name: "Blowjob", slug: "blowjob" },
@@ -329,7 +345,7 @@ export function Navbar({
                   : "border-transparent text-zinc-300 hover:border-zinc-500 hover:text-white"
               }`}
             >
-              <span>Categorias ({categories.length || "266"})</span>
+              <span>Categorias ({activeCategories.length || "266"})</span>
               <ChevronDown
                 className={`h-3 w-3 transition-transform ${categoriesOpen ? "rotate-180" : ""}`}
               />
@@ -366,10 +382,16 @@ export function Navbar({
               18+ Verificado
             </Link>
           </div>
+        </div>
 
-          {/* Mega-Dropdown de Categorias (Abre ao Clicar em "Categorias") */}
-          {categoriesOpen && (
-            <div className="absolute left-0 right-0 top-full border-b border-[#2b2b2b] bg-[#101014] p-3 sm:p-5 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150 max-h-[85vh] overflow-y-auto">
+        {/* Mega-Dropdown de Categorias (posicionado fora do overflow horizontal) */}
+        {categoriesOpen && (
+          <>
+            <div
+              onClick={() => setCategoriesOpen(false)}
+              className="fixed inset-0 top-[88px] bg-black/75 backdrop-blur-sm z-40 transition-opacity"
+            />
+            <div className="absolute left-0 right-0 top-full border-b border-[#2b2b2b] bg-[#101014] p-3 sm:p-5 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150 max-h-[80vh] overflow-y-auto">
               <div className="mx-auto max-w-7xl">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 border-b border-[#222222] pb-3">
                   <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
@@ -459,8 +481,8 @@ export function Navbar({
                 </div>
               </div>
             </div>
-          )}
-        </div>
+          </>
+        )}
       </header>
 
       {/* 4. Sidebar Drawer Lateral (Abre ao Clicar no Menu ☰ ao Lado do Logo) */}

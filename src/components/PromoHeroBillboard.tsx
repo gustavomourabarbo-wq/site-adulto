@@ -4,19 +4,19 @@ import Link from "next/link";
 import { ChevronRight, Flame } from "lucide-react";
 
 const HOT_TAGS = [
-  { name: "amador", slug: "amador" },
-  { name: "casais", slug: "casais" },
-  { name: "novinhas", slug: "novinhas" },
-  { name: "loiras", slug: "loiras" },
-  { name: "morenas", slug: "morenas" },
+  { name: "amador", slug: "amateur" },
+  { name: "casais", slug: "couples" },
+  { name: "novinhas", slug: "teen" },
+  { name: "loiras", slug: "blonde" },
+  { name: "morenas", slug: "brunette" },
   { name: "milf", slug: "milf" },
   { name: "anal", slug: "anal" },
-  { name: "massagem", slug: "massagem" },
+  { name: "massagem", slug: "massage" },
   { name: "pov", slug: "pov" },
   { name: "creampie", slug: "creampie" },
   { name: "blowjob", slug: "blowjob" },
   { name: "big ass", slug: "big-ass" },
-  { name: "se masturbando", slug: "solo-art" },
+  { name: "se masturbando", slug: "solo-and-masturbation" },
   { name: "sexo gostoso", slug: "originals" },
 ];
 
