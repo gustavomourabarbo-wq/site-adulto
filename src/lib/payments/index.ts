@@ -6,8 +6,9 @@ import { GatewayProviderName, PaymentGateway } from "./types";
 import { VerotelGateway } from "./verotel";
 
 export function getPaymentGateway(provider?: GatewayProviderName): PaymentGateway {
+  const envProvider = process.env.PAYMENT_GATEWAY_PROVIDER;
   const selected = (provider ||
-    process.env.PAYMENT_GATEWAY_PROVIDER ||
+    (envProvider && envProvider !== "sandbox" ? envProvider : "s6xpay") ||
     "s6xpay") as GatewayProviderName;
 
   switch (selected) {

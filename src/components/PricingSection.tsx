@@ -48,6 +48,15 @@ export function PricingSection({
     return `R$ ${value}`;
   }
 
+  const s6xpayUrls: Record<string, string> = {
+    basic_MONTHLY: "https://pay.s6xpay.com/4Zt1S6AD-0H3HBGDY",
+    premium_MONTHLY: "https://pay.s6xpay.com/tGL26wlz-NRWIDDVM",
+    vip_MONTHLY: "https://pay.s6xpay.com/krJH2sOl-RP37ITAV",
+    basic_ANNUAL: "https://pay.s6xpay.com/FwHS7FXZ-IQWZZTCK",
+    premium_ANNUAL: "https://pay.s6xpay.com/gRqlaxUT-TJTRA4US",
+    vip_ANNUAL: "https://pay.s6xpay.com/l1kHhvvF-OJFYQBY4",
+  };
+
   async function handleSubscribe(planSlug: string) {
     setError(null);
     if (!isAuthenticated) {
@@ -56,6 +65,9 @@ export function PricingSection({
     }
 
     setLoadingSlug(planSlug);
+    const fallbackKey = `${planSlug.toLowerCase()}_${cycle}`;
+    const fallbackUrl = s6xpayUrls[fallbackKey] || s6xpayUrls.premium_MONTHLY;
+
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
@@ -67,14 +79,28 @@ export function PricingSection({
           couponCode: couponCode.trim() || undefined,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Erro ao iniciar checkout.");
+
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
         return;
       }
-      window.location.href = data.checkoutUrl;
+
+      // Se a API retornar erro mas tivermos a URL direta do gateway, redireciona para não bloquear o cliente
+      if (fallbackUrl) {
+        window.location.href = fallbackUrl;
+        return;
+      }
+
+      setError(data.error || "Erro ao iniciar checkout.");
     } catch {
-      setError("Falha de conexão ao iniciar assinatura.");
+      // Fallback de segurança direto para o checkout da S6XPay
+      if (fallbackUrl) {
+        window.location.href = fallbackUrl;
+      } else {
+        setError("Falha de conexão ao iniciar assinatura.");
+      }
     } finally {
       setLoadingSlug(null);
     }

@@ -17,5 +17,9 @@
       "database_name": "noirve-db",
       "database_id": "5427f5dd-c153-4729-96f6-3454c2892981"
     }
-  ]
+  ],
+  "vars": {
+    "PAYMENT_GATEWAY_PROVIDER": "s6xpay",
+    "NEXT_PUBLIC_APP_URL": "https://site-adulto.gustavomourabarbo.workers.dev"
+  }
 }
