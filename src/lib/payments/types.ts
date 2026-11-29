@@ -1,4 +1,4 @@
-export type GatewayProviderName = "ccbill" | "segpay" | "verotel" | "sandbox";
+export type GatewayProviderName = "s6xpay" | "ccbill" | "segpay" | "verotel" | "sandbox";
 
 export interface CheckoutSessionInput {
   userId: string;

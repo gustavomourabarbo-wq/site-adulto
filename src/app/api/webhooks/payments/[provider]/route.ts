@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { GatewayProviderName, getPaymentGateway } from "@/lib/payments";
 import { recordAuditLog } from "@/lib/security/audit";
 
-const ALLOWED_PROVIDERS = new Set(["ccbill", "segpay", "verotel", "sandbox"]);
+const ALLOWED_PROVIDERS = new Set(["s6xpay", "ccbill", "segpay", "verotel", "sandbox"]);
 
 export async function POST(
   req: NextRequest,
