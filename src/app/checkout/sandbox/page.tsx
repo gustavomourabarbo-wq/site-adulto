@@ -30,7 +30,7 @@ function SandboxCheckoutInner() {
       setLoading(false);
       return;
     }
-    router.push("/account");
+    router.push("/account?checkout=success");
     router.refresh();
   }
 

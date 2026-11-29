@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { TrafficJunkyPixel } from "@/components/TrafficJunkyPixel";
 
 interface AccountProps {
   user: {
@@ -27,7 +28,10 @@ interface AccountProps {
     currency: string;
     status: string;
     gatewayProvider: string;
+    planName: string | null;
+    billingCycle: string | null;
     createdAt: string;
+    paidAt: string | null;
   }>;
   history: Array<{
     videoSlug: string;
@@ -36,10 +40,33 @@ interface AccountProps {
   }>;
 }
 
+const RECENT_PAYMENT_WINDOW_MS = 60 * 60 * 1000;
+
 export function AccountClient({ user, payments, history }: AccountProps) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [conversionPayment, setConversionPayment] = useState<
+    AccountProps["payments"][number] | null
+  >(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const checkoutParam = params.get("checkout");
+    const isCheckoutReturn =
+      checkoutParam === "pending" || checkoutParam === "success";
+    const now = Date.now();
+
+    const candidate = payments.find((p) => {
+      const eventTime = new Date(p.paidAt || p.createdAt).getTime();
+      const isRecent = now - eventTime <= RECENT_PAYMENT_WINDOW_MS;
+      if (!isRecent) return false;
+      if (p.status === "PAID") return true;
+      return isCheckoutReturn && p.status === "PENDING";
+    });
+
+    setConversionPayment(candidate ?? null);
+  }, [payments]);
 
   async function handleCancelSub() {
     if (!confirm("Deseja cancelar a renovação automática da sua assinatura?")) return;
@@ -209,6 +236,16 @@ export function AccountClient({ user, payments, history }: AccountProps) {
           Excluir Minha Conta Permanentemente
         </button>
       </div>
+
+      {conversionPayment && (
+        <TrafficJunkyPixel
+          transactionId={conversionPayment.id}
+          amountCents={conversionPayment.amountCents}
+          description={`NOIRVE ${conversionPayment.planName || "VIP"} - ${
+            conversionPayment.billingCycle === "ANNUAL" ? "Anual" : "Mensal"
+          }`}
+        />
+      )}
     </div>
   );
 }

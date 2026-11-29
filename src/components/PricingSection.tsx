@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Crown, Sparkles } from "lucide-react";
+import { TrafficJunkyPixel } from "@/components/TrafficJunkyPixel";
 
 export interface PlanItem {
   id: string;
@@ -28,6 +29,12 @@ export function PricingSection({
   const [couponCode, setCouponCode] = useState("");
   const [loadingSlug, setLoadingSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingPixel, setPendingPixel] = useState<{
+    transactionId: string;
+    amountCents: number;
+    description: string;
+  } | null>(null);
+  const redirectUrlRef = useRef<string | null>(null);
 
   // Preços oficiais garantidos em BRL (R$)
   const fixedPrices: Record<string, { monthly: number; annual: number }> = {
@@ -36,16 +43,45 @@ export function PricingSection({
     vip: { monthly: 8990, annual: 89090 },
   };
 
+  function resolvePlanCents(planSlug: string, fallbackCents: number) {
+    const config = fixedPrices[planSlug.toLowerCase()];
+    if (!config) return fallbackCents;
+    return cycle === "ANNUAL" ? config.annual : config.monthly;
+  }
+
   function formatPrice(planSlug: string, fallbackCents: number) {
-    const slug = planSlug.toLowerCase();
-    const config = fixedPrices[slug];
-    const cents = config
-      ? cycle === "ANNUAL"
-        ? config.annual
-        : config.monthly
-      : fallbackCents;
+    const cents = resolvePlanCents(planSlug, fallbackCents);
     const value = (cents / 100).toFixed(2).replace(".", ",");
     return `R$ ${value}`;
+  }
+
+  function startTrackedRedirect(
+    checkoutUrl: string,
+    transactionId: string,
+    amountCents: number,
+    planLabel: string
+  ) {
+    redirectUrlRef.current = checkoutUrl;
+    const cycleLabel = cycle === "ANNUAL" ? "Anual" : "Mensal";
+    setPendingPixel({
+      transactionId,
+      amountCents,
+      description: `NOIRVE ${planLabel} - ${cycleLabel}`,
+    });
+  }
+
+  function createClientFallbackTxId() {
+    return typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `chk_${Date.now()}`;
+  }
+
+  function redirectWithFallback(
+    fallbackUrl: string,
+    amountCents: number,
+    planLabel: string
+  ) {
+    startTrackedRedirect(fallbackUrl, createClientFallbackTxId(), amountCents, planLabel);
   }
 
   const s6xpayUrls: Record<string, string> = {
@@ -65,8 +101,19 @@ export function PricingSection({
     }
 
     setLoadingSlug(planSlug);
+    const matchedPlan = plans.find((p) => p.slug === planSlug);
+    const fallbackPlanLabel = matchedPlan?.name || planSlug.toUpperCase();
+    const fallbackPlanCents = resolvePlanCents(
+      planSlug,
+      matchedPlan
+        ? cycle === "ANNUAL"
+          ? matchedPlan.annualPriceCents
+          : matchedPlan.monthlyPriceCents
+        : 2990
+    );
     const fallbackKey = `${planSlug.toLowerCase()}_${cycle}`;
     const fallbackUrl = s6xpayUrls[fallbackKey] || s6xpayUrls.premium_MONTHLY;
+    let redirecting = false;
 
     try {
       const res = await fetch("/api/checkout", {
@@ -83,13 +130,19 @@ export function PricingSection({
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
+        redirecting = true;
+        const txId = data.paymentId || data.subscriptionId || createClientFallbackTxId();
+        const amountCents =
+          typeof data.amountCents === "number" ? data.amountCents : fallbackPlanCents;
+        const planLabel = String(data.planName || fallbackPlanLabel);
+        startTrackedRedirect(data.checkoutUrl, txId, amountCents, planLabel);
         return;
       }
 
       // Se a API retornar erro mas tivermos a URL direta do gateway, redireciona para não bloquear o cliente
       if (fallbackUrl) {
-        window.location.href = fallbackUrl;
+        redirecting = true;
+        redirectWithFallback(fallbackUrl, fallbackPlanCents, fallbackPlanLabel);
         return;
       }
 
@@ -97,12 +150,15 @@ export function PricingSection({
     } catch {
       // Fallback de segurança direto para o checkout da S6XPay
       if (fallbackUrl) {
-        window.location.href = fallbackUrl;
+        redirecting = true;
+        redirectWithFallback(fallbackUrl, fallbackPlanCents, fallbackPlanLabel);
       } else {
         setError("Falha de conexão ao iniciar assinatura.");
       }
     } finally {
-      setLoadingSlug(null);
+      if (!redirecting) {
+        setLoadingSlug(null);
+      }
     }
   }
 
@@ -212,6 +268,18 @@ export function PricingSection({
           );
         })}
       </div>
+      {pendingPixel && (
+        <TrafficJunkyPixel
+          transactionId={pendingPixel.transactionId}
+          amountCents={pendingPixel.amountCents}
+          description={pendingPixel.description}
+          onSettled={() => {
+            if (redirectUrlRef.current) {
+              window.location.href = redirectUrlRef.current;
+            }
+          }}
+        />
+      )}
     </section>
   );
 }

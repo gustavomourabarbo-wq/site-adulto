@@ -20,6 +20,6 @@
   ],
   "vars": {
     "PAYMENT_GATEWAY_PROVIDER": "s6xpay",
-    "NEXT_PUBLIC_APP_URL": "https://site-adulto.gustavomourabarbo.workers.dev"
+    "NEXT_PUBLIC_APP_URL": "https://noirve.online"
   }
 }

@@ -14,6 +14,14 @@ export default async function AccountPage() {
   const [payments, history] = await Promise.all([
     prisma.payment.findMany({
       where: { userId: user.id },
+      include: {
+        subscription: {
+          select: {
+            billingCycle: true,
+            plan: { select: { name: true } },
+          },
+        },
+      },
       orderBy: { createdAt: "desc" },
       take: 20,
     }),
@@ -48,7 +56,10 @@ export default async function AccountPage() {
         currency: p.currency,
         status: p.status,
         gatewayProvider: p.gatewayProvider,
+        planName: p.subscription?.plan?.name ?? null,
+        billingCycle: p.subscription?.billingCycle ?? null,
         createdAt: p.createdAt.toISOString(),
+        paidAt: p.paidAt?.toISOString() ?? null,
       }))}
       history={history.map((h) => ({
         videoSlug: h.video.slug,

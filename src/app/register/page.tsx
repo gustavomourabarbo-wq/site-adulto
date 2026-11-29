@@ -28,7 +28,12 @@ export default function RegisterPage() {
         setError(data.error || "Erro ao cadastrar.");
         return;
       }
-      router.push("/account");
+      const nextPath = new URLSearchParams(window.location.search).get("next");
+      const safeTarget =
+        nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+          ? nextPath
+          : "/account";
+      router.push(safeTarget);
       router.refresh();
     } finally {
       setLoading(false);

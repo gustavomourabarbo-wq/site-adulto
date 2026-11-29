@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { AgeGateModal } from "@/components/AgeGateModal";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { TRAFFICJUNKY_DELEGATE_CH_CONTENT } from "@/lib/tracking/trafficjunky";
 
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans" });
 const serif = Cormorant_Garamond({
@@ -55,6 +56,12 @@ export default async function RootLayout({
 
   return (
     <html lang="pt-BR" className={`${sans.variable} ${serif.variable}`}>
+      <head>
+        <meta
+          httpEquiv="Delegate-CH"
+          content={TRAFFICJUNKY_DELEGATE_CH_CONTENT}
+        />
+      </head>
       <body className="font-sans antialiased selection:bg-[#ff9000] selection:text-black bg-black text-white">
         <AgeGateModal initialVerified={ageVerified} />
         <Navbar

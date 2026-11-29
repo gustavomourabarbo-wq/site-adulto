@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    await prisma.payment.create({
+    const payment = await prisma.payment.create({
       data: {
         userId: user.id,
         subscriptionId: subscription.id,
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     });
 
     const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL || "https://site-adulto.gustavomourabarbo.workers.dev";
+      process.env.NEXT_PUBLIC_APP_URL || "https://noirve.online";
     const session = await gateway.createCheckoutSession({
       userId: user.id,
       userEmail: user.email,
@@ -104,6 +104,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       subscriptionId: subscription.id,
+      paymentId: payment.id,
+      amountCents,
+      currency: parsed.data.currency,
+      planSlug: plan.slug,
+      planName: plan.name,
+      billingCycle: parsed.data.billingCycle,
       provider: session.provider,
       checkoutUrl: session.checkoutUrl,
       isSandbox: session.isSandbox,
