@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Folder, Flame, Sparkles, Search, Video } from "lucide-react";
-import { prisma } from "@/lib/db";
+import { getResilientCategories } from "@/lib/cached-data";
 
 export const dynamic = "force-dynamic";
 
@@ -13,14 +13,7 @@ export default async function CategoriesPage({
   const q = sp.q?.trim().toLowerCase() || "";
   const selectedLetter = sp.letter?.toUpperCase() || "";
 
-  let categories = await prisma.category.findMany({
-    orderBy: { name: "asc" },
-    include: {
-      _count: {
-        select: { videos: { where: { status: "PUBLISHED" } } },
-      },
-    },
-  });
+  let categories = await getResilientCategories();
 
   if (q) {
     categories = categories.filter(

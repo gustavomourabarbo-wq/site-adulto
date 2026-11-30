@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { prisma } from "@/lib/db";
 import { VideoCard } from "@/components/VideoCard";
 import { CategoriesMenu } from "@/components/CategoriesMenu";
 import { resolveCategorySlug } from "@/lib/categories";
+import { getResilientCategories, getResilientVideos } from "@/lib/cached-data";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +19,8 @@ export default async function CatalogPage({
   const sort = sp.sort || "recent";
   const tier = sp.tier?.toUpperCase() || "";
 
-  // Busca todas as categorias para filtros e mapeamento
-  const categories = await prisma.category.findMany({
-    orderBy: { name: "asc" },
-  });
+  // Busca categorias de forma resiliente (com cache em memória e fallback)
+  const categories = await getResilientCategories();
 
   const matchedCat =
     categorySlug !== "all"
@@ -35,61 +33,13 @@ export default async function CatalogPage({
         )
       : null;
 
-  // Filtra apenas vídeos publicados com streaming oficial (embed) funcional
-  const conditions: Array<Record<string, unknown>> = [
-    { status: "PUBLISHED" },
-    { storageProvider: "embed" },
-  ];
-
-  if (categorySlug !== "all") {
-    if (matchedCat) {
-      conditions.push({
-        OR: [
-          { categoryId: matchedCat.id },
-          { tagsJson: { contains: matchedCat.slug } },
-          { tagsJson: { contains: rawCategorySlug } },
-          { tagsJson: { contains: matchedCat.name.toLowerCase() } },
-          { title: { contains: matchedCat.name } },
-        ],
-      });
-    } else {
-      conditions.push({
-        OR: [
-          { tagsJson: { contains: categorySlug } },
-          { tagsJson: { contains: rawCategorySlug } },
-          { title: { contains: rawCategorySlug } },
-        ],
-      });
-    }
-  }
-
-  if (["FREE", "BASIC", "PREMIUM", "VIP"].includes(tier)) {
-    conditions.push({ requiredTier: tier });
-  }
-
-  if (sort === "exclusive") {
-    conditions.push({ isExclusive: true });
-  }
-
-  if (q) {
-    conditions.push({
-      OR: [
-        { title: { contains: q } },
-        { description: { contains: q } },
-        { producerName: { contains: q } },
-      ],
-    });
-  }
-
-  const where = conditions.length === 1 ? conditions[0] : { AND: conditions };
-
-  const orderBy =
-    sort === "popular" ? { viewsCount: "desc" as const } : { publishedAt: "desc" as const };
-
-  const videos = await prisma.video.findMany({
-    where,
-    include: { category: true },
-    orderBy,
+  // Busca vídeos de forma resiliente com cache e proteção total contra D1_ERROR
+  const videos = await getResilientVideos({
+    categorySlug,
+    rawCategorySlug,
+    q,
+    sort,
+    tier: ["FREE", "BASIC", "PREMIUM", "VIP"].includes(tier) ? tier : undefined,
     take: 60,
   });
 

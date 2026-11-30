@@ -84,67 +84,72 @@ export async function destroySession(): Promise<void> {
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
-  const cookieStore = await cookies();
-  const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!rawToken) return null;
+  try {
+    const cookieStore = await cookies();
+    const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!rawToken) return null;
 
-  const tokenHash = sha256Hex(rawToken);
-  const session = await prisma.session.findUnique({
-    where: { tokenHash },
-    include: {
-      user: {
-        include: {
-          subscriptions: {
-            where: {
-              status: "ACTIVE",
-              OR: [
-                { currentPeriodEnd: null },
-                { currentPeriodEnd: { gt: new Date() } },
-              ],
+    const tokenHash = sha256Hex(rawToken);
+    const session = await prisma.session.findUnique({
+      where: { tokenHash },
+      include: {
+        user: {
+          include: {
+            subscriptions: {
+              where: {
+                status: "ACTIVE",
+                OR: [
+                  { currentPeriodEnd: null },
+                  { currentPeriodEnd: { gt: new Date() } },
+                ],
+              },
+              include: { plan: true },
+              orderBy: { createdAt: "desc" },
+              take: 1,
             },
-            include: { plan: true },
-            orderBy: { createdAt: "desc" },
-            take: 1,
           },
         },
       },
-    },
-  });
+    });
 
-  if (!session || session.expiresAt < new Date() || session.user.isDeleted) {
+    if (!session || session.expiresAt < new Date() || session.user.isDeleted) {
+      return null;
+    }
+
+    const sub = session.user.subscriptions[0] ?? null;
+    let effectiveTier: AccessTier = "FREE";
+    if (session.user.role === "ADMIN") {
+      effectiveTier = "ADMIN";
+    } else if (sub) {
+      const slug = sub.plan.slug.toUpperCase();
+      if (slug === "VIP") effectiveTier = "VIP";
+      else if (slug === "PREMIUM") effectiveTier = "PREMIUM";
+      else if (slug === "BASIC") effectiveTier = "BASIC";
+    }
+
+    return {
+      id: session.user.id,
+      email: session.user.email,
+      displayName: session.user.displayName,
+      role: session.user.role,
+      emailVerifiedAt: session.user.emailVerifiedAt,
+      ageVerifiedAt: session.user.ageVerifiedAt,
+      activeSubscription: sub
+        ? {
+            id: sub.id,
+            status: sub.status,
+            billingCycle: sub.billingCycle,
+            currentPeriodEnd: sub.currentPeriodEnd,
+            cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
+            planSlug: sub.plan.slug,
+            planName: sub.plan.name,
+            tierLevel: sub.plan.tierLevel,
+          }
+        : null,
+      effectiveTier,
+    };
+  } catch (err) {
+    console.warn("[getCurrentUser] Erro ao recuperar sessão (D1 offline ou taxa excedida):", err);
     return null;
   }
-
-  const sub = session.user.subscriptions[0] ?? null;
-  let effectiveTier: AccessTier = "FREE";
-  if (session.user.role === "ADMIN") {
-    effectiveTier = "ADMIN";
-  } else if (sub) {
-    const slug = sub.plan.slug.toUpperCase();
-    if (slug === "VIP") effectiveTier = "VIP";
-    else if (slug === "PREMIUM") effectiveTier = "PREMIUM";
-    else if (slug === "BASIC") effectiveTier = "BASIC";
-  }
-
-  return {
-    id: session.user.id,
-    email: session.user.email,
-    displayName: session.user.displayName,
-    role: session.user.role,
-    emailVerifiedAt: session.user.emailVerifiedAt,
-    ageVerifiedAt: session.user.ageVerifiedAt,
-    activeSubscription: sub
-      ? {
-          id: sub.id,
-          status: sub.status,
-          billingCycle: sub.billingCycle,
-          currentPeriodEnd: sub.currentPeriodEnd,
-          cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
-          planSlug: sub.plan.slug,
-          planName: sub.plan.name,
-          tierLevel: sub.plan.tierLevel,
-        }
-      : null,
-    effectiveTier,
-  };
 }

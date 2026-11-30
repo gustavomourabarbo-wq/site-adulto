@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flag, ShieldCheck, Sparkles, Tag } from "lucide-react";
-import { prisma } from "@/lib/db";
 import { VideoPlayerClient } from "@/components/VideoPlayerClient";
+import { getResilientVideoBySlug } from "@/lib/cached-data";
 
 export const dynamic = "force-dynamic";
 
@@ -12,10 +12,7 @@ export default async function WatchPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const video = await prisma.video.findUnique({
-    where: { slug },
-    include: { category: true },
-  });
+  const video = await getResilientVideoBySlug(slug);
 
   if (!video || video.status !== "PUBLISHED") {
     notFound();
