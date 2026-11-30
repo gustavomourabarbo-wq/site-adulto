@@ -559,7 +559,7 @@ export function Navbar({
                     onClick={() => setSidebarOpen(false)}
                     className="rounded-lg px-3 py-2 text-rose-400 hover:bg-rose-600 hover:text-white transition"
                   >
-                    Planos VIP (a partir de US$ 9,90)
+                    Planos VIP (a partir de R$ 29,90)
                   </Link>
                 </div>
               </div>

@@ -4,6 +4,12 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Crown, Sparkles } from "lucide-react";
 import { TrafficJunkyPixel } from "@/components/TrafficJunkyPixel";
+import {
+  BillingCycle,
+  formatBrlPrice,
+  initiateCheckoutRequest,
+  resolvePlanPriceCents,
+} from "@/lib/payments/client-checkout";
 
 export interface PlanItem {
   id: string;
@@ -25,7 +31,7 @@ export function PricingSection({
   isAuthenticated: boolean;
 }) {
   const router = useRouter();
-  const [cycle, setCycle] = useState<"MONTHLY" | "ANNUAL">("MONTHLY");
+  const [cycle, setCycle] = useState<BillingCycle>("MONTHLY");
   const [couponCode, setCouponCode] = useState("");
   const [loadingSlug, setLoadingSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,130 +42,53 @@ export function PricingSection({
   } | null>(null);
   const redirectUrlRef = useRef<string | null>(null);
 
-  // Preços oficiais garantidos em BRL (R$)
-  const fixedPrices: Record<string, { monthly: number; annual: number }> = {
-    basic: { monthly: 2990, annual: 29090 },
-    premium: { monthly: 4990, annual: 49090 },
-    vip: { monthly: 8990, annual: 89090 },
-  };
-
-  function resolvePlanCents(planSlug: string, fallbackCents: number) {
-    const config = fixedPrices[planSlug.toLowerCase()];
-    if (!config) return fallbackCents;
-    return cycle === "ANNUAL" ? config.annual : config.monthly;
-  }
-
   function formatPrice(planSlug: string, fallbackCents: number) {
-    const cents = resolvePlanCents(planSlug, fallbackCents);
-    const value = (cents / 100).toFixed(2).replace(".", ",");
-    return `R$ ${value}`;
+    return formatBrlPrice(resolvePlanPriceCents(planSlug, cycle, fallbackCents));
   }
-
-  function startTrackedRedirect(
-    checkoutUrl: string,
-    transactionId: string,
-    amountCents: number,
-    planLabel: string
-  ) {
-    redirectUrlRef.current = checkoutUrl;
-    const cycleLabel = cycle === "ANNUAL" ? "Anual" : "Mensal";
-    setPendingPixel({
-      transactionId,
-      amountCents,
-      description: `NOIRVE ${planLabel} - ${cycleLabel}`,
-    });
-  }
-
-  function createClientFallbackTxId() {
-    return typeof crypto !== "undefined" && crypto.randomUUID
-      ? crypto.randomUUID()
-      : `chk_${Date.now()}`;
-  }
-
-  function redirectWithFallback(
-    fallbackUrl: string,
-    amountCents: number,
-    planLabel: string
-  ) {
-    startTrackedRedirect(fallbackUrl, createClientFallbackTxId(), amountCents, planLabel);
-  }
-
-  const s6xpayUrls: Record<string, string> = {
-    basic_MONTHLY: "https://pay.s6xpay.com/4Zt1S6AD-0H3HBGDY",
-    premium_MONTHLY: "https://pay.s6xpay.com/tGL26wlz-NRWIDDVM",
-    vip_MONTHLY: "https://pay.s6xpay.com/krJH2sOl-RP37ITAV",
-    basic_ANNUAL: "https://pay.s6xpay.com/FwHS7FXZ-IQWZZTCK",
-    premium_ANNUAL: "https://pay.s6xpay.com/gRqlaxUT-TJTRA4US",
-    vip_ANNUAL: "https://pay.s6xpay.com/l1kHhvvF-OJFYQBY4",
-  };
 
   async function handleSubscribe(planSlug: string) {
     setError(null);
     if (!isAuthenticated) {
-      router.push(`/register?next=/#planos`);
+      router.push(
+        `/register?plan=${encodeURIComponent(planSlug)}&cycle=${cycle}&next=/#planos`
+      );
       return;
     }
 
     setLoadingSlug(planSlug);
     const matchedPlan = plans.find((p) => p.slug === planSlug);
-    const fallbackPlanLabel = matchedPlan?.name || planSlug.toUpperCase();
-    const fallbackPlanCents = resolvePlanCents(
+    const fallbackCents = matchedPlan
+      ? cycle === "ANNUAL"
+        ? matchedPlan.annualPriceCents
+        : matchedPlan.monthlyPriceCents
+      : 2990;
+
+    const result = await initiateCheckoutRequest({
       planSlug,
-      matchedPlan
-        ? cycle === "ANNUAL"
-          ? matchedPlan.annualPriceCents
-          : matchedPlan.monthlyPriceCents
-        : 2990
-    );
-    const fallbackKey = `${planSlug.toLowerCase()}_${cycle}`;
-    const fallbackUrl = s6xpayUrls[fallbackKey] || s6xpayUrls.premium_MONTHLY;
-    let redirecting = false;
+      billingCycle: cycle,
+      couponCode,
+      fallbackCents,
+      fallbackLabel: matchedPlan?.name,
+    });
 
-    try {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          planSlug,
-          billingCycle: cycle,
-          currency: "BRL",
-          couponCode: couponCode.trim() || undefined,
-        }),
+    if (
+      result.ok &&
+      result.checkoutUrl &&
+      result.transactionId &&
+      typeof result.amountCents === "number" &&
+      result.description
+    ) {
+      redirectUrlRef.current = result.checkoutUrl;
+      setPendingPixel({
+        transactionId: result.transactionId,
+        amountCents: result.amountCents,
+        description: result.description,
       });
-
-      const data = await res.json().catch(() => ({}));
-
-      if (res.ok && data.checkoutUrl) {
-        redirecting = true;
-        const txId = data.paymentId || data.subscriptionId || createClientFallbackTxId();
-        const amountCents =
-          typeof data.amountCents === "number" ? data.amountCents : fallbackPlanCents;
-        const planLabel = String(data.planName || fallbackPlanLabel);
-        startTrackedRedirect(data.checkoutUrl, txId, amountCents, planLabel);
-        return;
-      }
-
-      // Se a API retornar erro mas tivermos a URL direta do gateway, redireciona para não bloquear o cliente
-      if (fallbackUrl) {
-        redirecting = true;
-        redirectWithFallback(fallbackUrl, fallbackPlanCents, fallbackPlanLabel);
-        return;
-      }
-
-      setError(data.error || "Erro ao iniciar checkout.");
-    } catch {
-      // Fallback de segurança direto para o checkout da S6XPay
-      if (fallbackUrl) {
-        redirecting = true;
-        redirectWithFallback(fallbackUrl, fallbackPlanCents, fallbackPlanLabel);
-      } else {
-        setError("Falha de conexão ao iniciar assinatura.");
-      }
-    } finally {
-      if (!redirecting) {
-        setLoadingSlug(null);
-      }
+      return;
     }
+
+    setError(result.error || "Erro ao iniciar checkout.");
+    setLoadingSlug(null);
   }
 
   return (

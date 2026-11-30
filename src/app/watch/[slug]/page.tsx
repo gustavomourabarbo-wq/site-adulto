@@ -43,7 +43,7 @@ export default async function WatchPage({
                 Título Exclusivo para Assinantes {video.requiredTier}
               </h4>
               <p className="text-xs text-zinc-300">
-                Assine a partir de US$ 9,90/mês para liberar este e todos os outros vídeos em Full HD/4K sem anúncios.
+                Assine a partir de R$ 29,90/mês para liberar este e todos os outros vídeos em Full HD/4K sem anúncios.
               </p>
             </div>
           </div>

@@ -59,13 +59,13 @@ export function VideoPlayerClient({
   }, [slug]);
 
   const planPriceMap: Record<string, { price: string; features: string }> = {
-    BASIC: { price: "US$ 9,90/mês", features: "Full HD 1080p sem anúncios" },
-    PREMIUM: { price: "US$ 19,90/mês", features: "Ultra HD 4K e Lançamentos Exclusivos" },
-    VIP: { price: "US$ 29,90/mês", features: "Acesso Total Ilimitado e Cenas Sem Corte" },
+    BASIC: { price: "R$ 29,90/mês", features: "Full HD 1080p sem anúncios" },
+    PREMIUM: { price: "R$ 49,90/mês", features: "Ultra HD 4K e Lançamentos Exclusivos" },
+    VIP: { price: "R$ 89,90/mês", features: "Acesso Total Ilimitado e Cenas Sem Corte" },
   };
 
   const planInfo = planPriceMap[requiredTier.toUpperCase()] || {
-    price: "US$ 9,90/mês",
+    price: "R$ 29,90/mês",
     features: "Streaming de Alta Qualidade sem anúncios",
   };
 

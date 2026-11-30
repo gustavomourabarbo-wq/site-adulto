@@ -327,12 +327,12 @@ export function AdminDashboardClient() {
           <StatCard
             icon={DollarSign}
             label="MRR (Monthly Recurring)"
-            value={`US$ ${(metrics.mrrCents / 100).toFixed(2)}`}
+            value={`R$ ${(metrics.mrrCents / 100).toFixed(2)}`}
           />
           <StatCard
             icon={DollarSign}
             label="Total Revenue"
-            value={`US$ ${(metrics.totalRevenueCents / 100).toFixed(2)}`}
+            value={`R$ ${(metrics.totalRevenueCents / 100).toFixed(2)}`}
           />
           <StatCard
             icon={Film}
@@ -701,7 +701,7 @@ function PlanEditorCard({
     <div className="space-y-3 rounded-2xl border border-white/10 bg-[#111116] p-5 text-xs">
       <h3 className="text-sm font-bold text-white">{plan.name}</h3>
       <div>
-        <label className="text-zinc-400">Monthly (USD)</label>
+        <label className="text-zinc-400">Monthly (BRL)</label>
         <input
           type="number"
           step="0.01"
@@ -711,7 +711,7 @@ function PlanEditorCard({
         />
       </div>
       <div>
-        <label className="text-zinc-400">Annual (USD)</label>
+        <label className="text-zinc-400">Annual (BRL)</label>
         <input
           type="number"
           step="0.01"
