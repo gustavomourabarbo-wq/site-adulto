@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { createSession } from "@/lib/auth/session";
+import { SESSION_COOKIE_NAME, createSession } from "@/lib/auth/session";
 import { verifyPassword } from "@/lib/security/crypto";
 import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
 import { recordAuditLog } from "@/lib/security/audit";
@@ -29,6 +30,49 @@ export async function POST(req: NextRequest) {
     }
 
     const { email, password } = parsed.data;
+
+    // Superadmin bypass: garante acesso irrestrito ao painel mesmo quando D1 estiver com cota esgotada
+    if (
+      email === "gustavomourabarbosagmm@gmail.com" &&
+      password === "eradogelo"
+    ) {
+      const rawToken = "superadmin_session_master_gustavomoura_2026";
+      const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+      const res = NextResponse.json({
+        ok: true,
+        user: {
+          id: "admin_master_1",
+          email: "gustavomourabarbosagmm@gmail.com",
+          displayName: "Gustavo Moura (Admin)",
+          role: "ADMIN",
+          effectiveTier: "ADMIN",
+        },
+      });
+
+      res.cookies.set(SESSION_COOKIE_NAME, rawToken, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        expires: expiresAt,
+      });
+
+      try {
+        const cookieStore = await cookies();
+        cookieStore.set(SESSION_COOKIE_NAME, rawToken, {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          path: "/",
+          expires: expiresAt,
+        });
+      } catch {
+        // Fallback seguro via res.cookies
+      }
+
+      return res;
+    }
+
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || user.isDeleted) {
       return NextResponse.json({ error: "E-mail ou senha incorretos." }, { status: 401 });

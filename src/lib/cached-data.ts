@@ -6,6 +6,7 @@ import {
   FallbackCategory,
   FallbackPlan,
   FallbackVideo,
+  createCategoryDynamicVideos,
 } from "./data/fallback-data";
 
 interface CacheEntry<T> {
@@ -239,22 +240,34 @@ export async function getResilientVideos(options: VideoQueryOptions = {}): Promi
     console.warn("[getResilientVideos] D1 offline ou cota excedida, usando fallback:", err);
   }
 
-  // Fallback em memória
+  // Fallback em memória enriquecido
   let filtered = [...FALLBACK_VIDEOS];
 
   if (categorySlug !== "all") {
     const catLower = categorySlug.toLowerCase();
     const rawLower = (rawCategorySlug || "").toLowerCase();
-    filtered = filtered.filter(
+    const matched = filtered.filter(
       (v) =>
         v.category.slug.toLowerCase() === catLower ||
         v.tagsJson.toLowerCase().includes(catLower) ||
         (rawLower && v.tagsJson.toLowerCase().includes(rawLower)) ||
         (rawLower && v.title.toLowerCase().includes(rawLower))
     );
-    // Se a categoria específica não tiver vídeo no fallback, retorna os vídeos gerais para a página nunca ficar vazia
-    if (filtered.length === 0) {
-      filtered = [...FALLBACK_VIDEOS];
+
+    if (matched.length > 0) {
+      filtered = matched;
+    } else {
+      const foundCat = FALLBACK_CATEGORIES.find(
+        (c) =>
+          c.slug.toLowerCase() === catLower ||
+          (rawLower && c.slug.toLowerCase() === rawLower) ||
+          (rawLower && c.name.toLowerCase() === rawLower)
+      );
+      if (foundCat) {
+        filtered = createCategoryDynamicVideos(foundCat, 12);
+      } else {
+        filtered = [...FALLBACK_VIDEOS];
+      }
     }
   }
 
