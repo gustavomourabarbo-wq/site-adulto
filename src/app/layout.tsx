@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { Plus_Jakarta_Sans, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import { AGE_COOKIE_NAME, getCurrentUser } from "@/lib/auth/session";
-import { prisma } from "@/lib/db";
+import { getResilientCategories } from "@/lib/cached-data";
 import { AgeGateModal } from "@/components/AgeGateModal";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -45,10 +45,7 @@ export default async function RootLayout({
   try {
     [user, categories] = await Promise.all([
       getCurrentUser(),
-      prisma.category.findMany({
-        orderBy: { sortOrder: "asc" },
-        select: { id: true, name: true, slug: true },
-      }),
+      getResilientCategories(),
     ]);
   } catch {
     // Fallback se DB não responder

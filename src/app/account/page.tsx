@@ -11,27 +11,34 @@ export default async function AccountPage() {
     redirect("/login");
   }
 
-  const [payments, history] = await Promise.all([
-    prisma.payment.findMany({
-      where: { userId: user.id },
-      include: {
-        subscription: {
-          select: {
-            billingCycle: true,
-            plan: { select: { name: true } },
+  let payments: any[] = [];
+  let history: any[] = [];
+
+  try {
+    [payments, history] = await Promise.all([
+      prisma.payment.findMany({
+        where: { userId: user.id },
+        include: {
+          subscription: {
+            select: {
+              billingCycle: true,
+              plan: { select: { name: true } },
+            },
           },
         },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    }),
-    prisma.watchHistory.findMany({
-      where: { userId: user.id },
-      include: { video: { select: { slug: true, title: true } } },
-      orderBy: { watchedAt: "desc" },
-      take: 20,
-    }),
-  ]);
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+      prisma.watchHistory.findMany({
+        where: { userId: user.id },
+        include: { video: { select: { slug: true, title: true } } },
+        orderBy: { watchedAt: "desc" },
+        take: 20,
+      }),
+    ]);
+  } catch (err) {
+    console.warn("[AccountPage] D1 temporariamente indisponível:", err);
+  }
 
   return (
     <AccountClient
