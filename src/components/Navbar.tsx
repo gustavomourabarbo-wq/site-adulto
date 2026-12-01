@@ -443,6 +443,7 @@ export function Navbar({
                         <Link
                           key={t.slug}
                           href={`/catalog?category=${t.slug}`}
+                          prefetch={false}
                           onClick={() => setCategoriesOpen(false)}
                           className="rounded-md border border-[#ff9000]/40 bg-[#ff9000]/10 px-2.5 py-1 text-[11px] font-bold text-[#ff9000] hover:bg-[#ff9000] hover:text-black transition"
                         >
@@ -460,6 +461,7 @@ export function Navbar({
                       <Link
                         key={c.id}
                         href={`/catalog?category=${c.slug}`}
+                        prefetch={false}
                         onClick={() => setCategoriesOpen(false)}
                         className="truncate rounded-md border border-[#222222] bg-[#181818] px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-semibold text-zinc-300 transition hover:border-[#ff9000] hover:bg-[#242424] hover:text-[#ff9000]"
                       >

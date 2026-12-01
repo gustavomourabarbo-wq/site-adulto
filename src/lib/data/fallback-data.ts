@@ -1,4 +1,5 @@
 import categoryCountsRaw from "../../../category-counts.json";
+import realFallbackCatalogRaw from "./fallback-catalog.json";
 
 export interface FallbackCategory {
   id: string;
@@ -124,143 +125,45 @@ export const FALLBACK_PLANS: FallbackPlan[] = [
   },
 ];
 
-const CURATED_THUMBNAILS = [
-  "https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1502685104226-ee32379fefbe?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1516585427167-9f4af9627e6c?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1548142813-c348350df52b?w=800&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1524502397800-2eeaad7c3fe5?w=800&auto=format&fit=crop&q=80",
-];
+type RawFallbackVideo = Omit<FallbackVideo, "publishedAt"> & { publishedAt: string };
 
-const WORKING_EMBEDS = [
-  "https://www.xvideos.com/embedframe/74201991",
-  "https://www.xvideos.com/embedframe/73911202",
-  "https://www.xvideos.com/embedframe/74188219",
-  "https://www.xvideos.com/embedframe/73891004",
-  "https://www.xvideos.com/embedframe/74012984",
-  "https://www.xvideos.com/embedframe/73771923",
-  "https://www.xvideos.com/embedframe/73650211",
-  "https://www.xvideos.com/embedframe/74310928",
-  "https://www.xvideos.com/embedframe/74099821",
-  "https://www.xvideos.com/embedframe/73981023",
-  "https://www.xvideos.com/embedframe/73872019",
-  "https://www.xvideos.com/embedframe/74291884",
-];
+export const FALLBACK_VIDEOS: FallbackVideo[] = (
+  realFallbackCatalogRaw as RawFallbackVideo[]
+).map((v) => ({
+  ...v,
+  publishedAt: new Date(v.publishedAt),
+}));
 
-const TIERS = ["FREE", "BASIC", "PREMIUM", "VIP"];
+/**
+ * Seleciona vídeos reais do catálogo de emergência para categorias específicas
+ * que não possuem itens dedicados diretos no JSON compacto.
+ */
+export function createCategoryDynamicVideos(cat: FallbackCategory, count = 12): FallbackVideo[] {
+  if (FALLBACK_VIDEOS.length === 0) return [];
+  const catWords = cat.name
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3);
 
-function buildFallbackCatalog(): FallbackVideo[] {
-  const result: FallbackVideo[] = [];
-  let counter = 1;
+  const semanticMatches = FALLBACK_VIDEOS.filter((v) => {
+    const hay = `${v.title} ${v.tagsJson} ${v.category.name}`.toLowerCase();
+    return catWords.some((w) => hay.includes(w));
+  });
 
-  // Monta vídeos dedicados para as primeiras 60 categorias principais
-  const topList = FALLBACK_CATEGORIES.slice(0, 60);
-
-  for (const cat of topList) {
-    const titles = [
-      `${cat.name}: Produção Especial em 4K`,
-      `${cat.name}: Encontro Apaixonado Sem Cortes`,
-      `${cat.name}: Sessão VIP Exclusiva`,
-    ];
-
-    titles.forEach((title, idx) => {
-      const vidId = counter++;
-      const thumb = CURATED_THUMBNAILS[vidId % CURATED_THUMBNAILS.length];
-      const embed = WORKING_EMBEDS[vidId % WORKING_EMBEDS.length];
-      const tier = TIERS[vidId % TIERS.length];
-      const slug = `${cat.slug}-${idx === 0 ? "producao-4k" : idx === 1 ? "encontro-sem-cortes" : "sessao-vip"}-${vidId}`;
-
-      result.push({
-        id: `fb_vid_${vidId}`,
-        slug,
-        title,
-        description: `Produção cinematográfica exclusiva (${title}). Assista com máxima qualidade Full HD/4K e privacidade total no NOIRVÉ.`,
-        categoryId: cat.id,
-        tagsJson: JSON.stringify([cat.slug, cat.name.toLowerCase(), "4k", "exclusivo"]),
-        thumbnailUrl: thumb,
-        previewUrl: null,
-        storageProvider: "embed",
-        externalVideoId: embed,
-        durationSeconds: 1100 + (vidId * 47) % 2200,
-        resolution: vidId % 2 === 0 ? "4K" : "1080p",
-        producerName: "NOIRVÉ Studios",
-        requiredTier: tier,
-        isFeatured: vidId <= 16,
-        isExclusive: vidId % 3 === 0,
-        status: "PUBLISHED",
-        viewsCount: 180000 + (vidId * 23456) % 920000,
-        publishedAt: new Date(Date.now() - vidId * 3600_000 * 2),
-        category: {
-          id: cat.id,
-          name: cat.name,
-          slug: cat.slug,
-        },
-      });
-    });
+  if (semanticMatches.length >= 4) {
+    return semanticMatches.slice(0, count);
   }
 
-  return result;
-}
+  // Distribui determinísticamente vídeos reais variados com base no slug da categoria
+  const offset =
+    cat.slug.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0) %
+    FALLBACK_VIDEOS.length;
 
-export const FALLBACK_VIDEOS: FallbackVideo[] = buildFallbackCatalog();
-
-export function createCategoryDynamicVideos(cat: FallbackCategory, count = 12): FallbackVideo[] {
-  const videos: FallbackVideo[] = [];
-  const actionPrefixes = [
-    "Sessão Completa em Alta Definição",
-    "Ato Intenso e Sem Cortes",
-    "Encontro Exclusivo na Suíte VIP",
-    "Produção Especial em 4K HDR",
-    "Close Intimista e Paixão",
-    "Experiência Sensorial Máxima",
-    "Clube Privado — Estreia Oficial",
-    "Destaque do Mês em Ultra HD",
-    "Cena Selecionada para Assinantes",
-    "Diretório Original — Versão Estendida",
-    "Gravação Exclusiva em Cobertura",
-    "Performance Arrebatadora 4K",
-  ];
-
-  for (let i = 0; i < count; i++) {
-    const seed = Math.abs((cat.slug.charCodeAt(i % cat.slug.length) * 17 + i * 31) % 1000);
-    const thumb = CURATED_THUMBNAILS[(seed + i) % CURATED_THUMBNAILS.length];
-    const embed = WORKING_EMBEDS[(seed + i) % WORKING_EMBEDS.length];
-    const tier = TIERS[(seed + i) % TIERS.length];
-    const prefix = actionPrefixes[i % actionPrefixes.length];
-    const title = `${cat.name} — ${prefix}`;
-    const slug = `${cat.slug}-${prefix.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${i + 1}`;
-
-    videos.push({
-      id: `fb_dyn_${cat.slug}_${i + 1}`,
-      slug,
-      title,
-      description: `${cat.name}: ${prefix}. Conteúdo adulto verificado com reprodução fluida e sem travas no NOIRVÉ.`,
-      categoryId: cat.id,
-      tagsJson: JSON.stringify([cat.slug, cat.name.toLowerCase(), "4k", "estreia"]),
-      thumbnailUrl: thumb,
-      previewUrl: null,
-      storageProvider: "embed",
-      externalVideoId: embed,
-      durationSeconds: 980 + (seed * 13) % 2400,
-      resolution: i % 2 === 0 ? "4K" : "1080p",
-      producerName: "NOIRVÉ Elite",
-      requiredTier: tier,
-      isFeatured: i < 3,
-      isExclusive: i % 2 === 0,
-      status: "PUBLISHED",
-      viewsCount: 210000 + (seed * 4321) % 870000,
-      publishedAt: new Date(Date.now() - (i + 1) * 3600_000 * 8),
+  const picked: FallbackVideo[] = [];
+  for (let i = 0; i < Math.min(count, FALLBACK_VIDEOS.length); i++) {
+    const base = FALLBACK_VIDEOS[(offset + i * 7) % FALLBACK_VIDEOS.length];
+    picked.push({
+      ...base,
       category: {
         id: cat.id,
         name: cat.name,
@@ -268,6 +171,5 @@ export function createCategoryDynamicVideos(cat: FallbackCategory, count = 12): 
       },
     });
   }
-
-  return videos;
+  return picked;
 }

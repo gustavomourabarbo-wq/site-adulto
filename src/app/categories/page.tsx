@@ -128,6 +128,7 @@ export default async function CategoriesPage({
               <Link
                 key={cat.id}
                 href={`/catalog?category=${cat.slug}`}
+                prefetch={false}
                 className="group flex flex-col justify-between rounded-xl border border-[#ff9000]/30 bg-gradient-to-b from-[#221605] to-[#121212] p-3.5 transition hover:border-[#ff9000] hover:scale-[1.02] shadow-lg"
               >
                 <div className="flex items-center justify-between">
@@ -175,6 +176,7 @@ export default async function CategoriesPage({
               <Link
                 key={cat.id}
                 href={`/catalog?category=${cat.slug}`}
+                prefetch={false}
                 className="flex items-center justify-between rounded-lg border border-[#222222] bg-[#141416] p-2.5 sm:p-3 text-xs font-semibold text-zinc-200 transition hover:border-[#ff9000] hover:bg-[#1f1f22] hover:text-[#ff9000]"
               >
                 <span className="truncate">{cat.name}</span>

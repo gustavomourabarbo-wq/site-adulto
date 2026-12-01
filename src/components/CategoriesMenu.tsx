@@ -75,6 +75,7 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
               <Link
                 key={cat.id}
                 href={`/catalog?category=${cat.slug}`}
+                prefetch={false}
                 className="rounded-md border border-[#2a2a2a] bg-[#1a1a1a] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-[#ff9000] hover:text-[#ff9000]"
               >
                 {cat.name}
@@ -85,6 +86,7 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
 
         <Link
           href="/categories"
+          prefetch={false}
           className="text-[11px] sm:text-xs font-bold text-[#ff9000] hover:underline transition uppercase tracking-wider"
         >
           Diretório Completo A-Z →
@@ -141,6 +143,7 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
                   <Link
                     key={cat.id}
                     href={`/catalog?category=${cat.slug}`}
+                    prefetch={false}
                     onClick={() => setIsOpen(false)}
                     className="rounded-lg border border-[#ff9000]/40 bg-[#ff9000]/10 px-3 py-1.5 text-xs font-bold text-[#ff9000] hover:bg-[#ff9000] hover:text-black transition"
                   >
@@ -163,6 +166,7 @@ export function CategoriesMenu({ categories }: { categories: CategoryItem[] }) {
                   <Link
                     key={cat.id}
                     href={`/catalog?category=${cat.slug}`}
+                    prefetch={false}
                     onClick={() => setIsOpen(false)}
                     className="flex items-center justify-between rounded-md border border-[#222222] bg-[#181818] px-2.5 py-2 text-[11px] sm:text-xs font-semibold text-zinc-300 transition hover:border-[#ff9000] hover:bg-[#242424] hover:text-[#ff9000]"
                   >

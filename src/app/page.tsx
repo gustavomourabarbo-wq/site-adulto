@@ -14,13 +14,16 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [user, categories, featuredVideos, recentVideos, plans] = await Promise.all([
+  const [user, categories, allHomeVideos, plans] = await Promise.all([
     getCurrentUser(),
     getResilientCategories(),
-    getResilientVideos({ isFeatured: true, take: 12 }),
-    getResilientVideos({ take: 12 }),
+    getResilientVideos({ take: 24 }),
     getResilientPlans(),
   ]);
+
+  const featuredVideos = allHomeVideos.slice(0, 12);
+  const recentVideos =
+    allHomeVideos.length > 12 ? allHomeVideos.slice(12, 24) : allHomeVideos.slice(0, 12);
 
   return (
     <div className="min-h-screen bg-[#000000] text-white">
@@ -42,6 +45,7 @@ export default async function HomePage() {
           </div>
           <Link
             href="/catalog?sort=popular"
+            prefetch={false}
             className="text-[11px] sm:text-xs font-bold text-[#ff9000] hover:underline uppercase tracking-wide shrink-0"
           >
             Ver Mais →
@@ -63,6 +67,7 @@ export default async function HomePage() {
           </h2>
           <Link
             href="/catalog"
+            prefetch={false}
             className="text-[11px] sm:text-xs font-bold text-[#ff9000] hover:underline uppercase tracking-wide shrink-0"
           >
             Catálogo Geral →

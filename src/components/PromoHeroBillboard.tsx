@@ -73,6 +73,7 @@ export function PromoHeroBillboard() {
               <Link
                 key={tag.name}
                 href={`/catalog?category=${tag.slug}`}
+                prefetch={false}
                 className="shrink-0 rounded-full border border-[#2e2e2e] bg-[#1f1f1f] px-2.5 py-1 sm:px-3.5 sm:py-1 text-[11px] sm:text-xs font-medium text-zinc-300 transition hover:border-[#ff9000] hover:bg-[#282828] hover:text-[#ff9000]"
               >
                 {tag.name}
@@ -82,6 +83,7 @@ export function PromoHeroBillboard() {
 
           <Link
             href="/catalog"
+            prefetch={false}
             className="shrink-0 rounded-full bg-[#242424] p-1 sm:p-1.5 text-zinc-400 hover:bg-[#333333] hover:text-white transition"
             title="Ver todos"
           >

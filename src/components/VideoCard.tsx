@@ -69,6 +69,7 @@ export function VideoCard({ video }: { video: VideoCardItem }) {
   return (
     <Link
       href={`/watch/${video.slug}`}
+      prefetch={false}
       className="group flex flex-col overflow-hidden transition duration-200 select-none"
     >
       {/* 1. Thumbnail Container */}
