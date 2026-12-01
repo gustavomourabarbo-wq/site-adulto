@@ -31,6 +31,11 @@ export function VideoPlayerClient({
   const [streamInfo, setStreamInfo] = useState<StreamResponse["stream"] | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [currentTier, setCurrentTier] = useState<string>("FREE");
+  const [posterSrc, setPosterSrc] = useState<string>(thumbnailUrl);
+
+  useEffect(() => {
+    setPosterSrc(thumbnailUrl);
+  }, [thumbnailUrl]);
 
   useEffect(() => {
     let active = true;
@@ -73,8 +78,9 @@ export function VideoPlayerClient({
     <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={thumbnailUrl}
+        src={posterSrc}
         alt={title}
+        onError={() => setPosterSrc(`/api/thumbnails/${encodeURIComponent(slug)}`)}
         className={`h-full w-full object-cover ${state === "locked" ? "opacity-25 blur-md" : "opacity-60"}`}
       />
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, MoreVertical, Play, Eye } from "lucide-react";
 
@@ -8,6 +9,7 @@ export interface VideoCardItem {
   slug: string;
   title: string;
   thumbnailUrl: string;
+  externalVideoId?: string;
   durationSeconds: number;
   resolution: string;
   producerName: string;
@@ -40,6 +42,29 @@ function formatViews(views?: number): string {
 export function VideoCard({ video }: { video: VideoCardItem }) {
   const isFree = video.requiredTier === "FREE";
   const viewsDisplay = formatViews(video.viewsCount);
+  const [imgSrc, setImgSrc] = useState(video.thumbnailUrl);
+
+  useEffect(() => {
+    setImgSrc(video.thumbnailUrl);
+  }, [video.thumbnailUrl]);
+
+  function handleImgError() {
+    const svgFallback = `/api/thumbnails/${encodeURIComponent(video.slug)}`;
+    if (imgSrc === svgFallback) return;
+
+    const phMatch = video.externalVideoId
+      ? /pornhub\.com\/embed\/([a-zA-Z0-9]+)/i.exec(video.externalVideoId)
+      : null;
+
+    if (phMatch && !imgSrc.includes("/api/thumbnails/live")) {
+      setImgSrc(
+        `/api/thumbnails/live?id=${encodeURIComponent(phMatch[1])}&slug=${encodeURIComponent(video.slug)}`
+      );
+      return;
+    }
+
+    setImgSrc(svgFallback);
+  }
 
   return (
     <Link
@@ -50,9 +75,10 @@ export function VideoCard({ video }: { video: VideoCardItem }) {
       <div className="relative aspect-video w-full overflow-hidden rounded-md bg-[#161616]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={video.thumbnailUrl}
+          src={imgSrc}
           alt={video.title}
           loading="lazy"
+          onError={handleImgError}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
         />
 

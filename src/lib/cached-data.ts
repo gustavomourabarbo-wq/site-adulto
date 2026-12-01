@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { resolveVideoThumbnailUrl } from "@/lib/thumbnails";
 import {
   FALLBACK_CATEGORIES,
   FALLBACK_PLANS,
@@ -214,7 +215,11 @@ export async function getResilientVideos(options: VideoQueryOptions = {}): Promi
         description: v.description,
         categoryId: v.categoryId,
         tagsJson: v.tagsJson,
-        thumbnailUrl: v.thumbnailUrl,
+        thumbnailUrl: resolveVideoThumbnailUrl({
+          thumbnailUrl: v.thumbnailUrl,
+          externalVideoId: v.externalVideoId,
+          slug: v.slug,
+        }),
         previewUrl: v.previewUrl,
         storageProvider: v.storageProvider,
         externalVideoId: v.externalVideoId,
@@ -309,7 +314,11 @@ export async function getResilientVideoBySlug(slug: string): Promise<FallbackVid
         description: dbVideo.description,
         categoryId: dbVideo.categoryId,
         tagsJson: dbVideo.tagsJson,
-        thumbnailUrl: dbVideo.thumbnailUrl,
+        thumbnailUrl: resolveVideoThumbnailUrl({
+          thumbnailUrl: dbVideo.thumbnailUrl,
+          externalVideoId: dbVideo.externalVideoId,
+          slug: dbVideo.slug,
+        }),
         previewUrl: dbVideo.previewUrl,
         storageProvider: dbVideo.storageProvider,
         externalVideoId: dbVideo.externalVideoId,
