@@ -41,7 +41,9 @@ describe("TrafficJunky CPA Conversion Tracking", () => {
   });
 
   it("exports the exact pixel id and Delegate-CH header directives", () => {
-    expect(TRAFFICJUNKY_PIXEL_ID).toBe("1000603531_cpa_testing");
+    expect(TRAFFICJUNKY_PIXEL_ID).toBe("1000604161_cpa_testing");
+    expect(TRAFFICJUNKY_ACCOUNT_ID).toBe("1000604161");
+    expect(TRAFFICJUNKY_MEMBER_ID).toBe("1009513011");
     expect(TRAFFICJUNKY_DELEGATE_CH_CONTENT).toContain("sec-ch-ua https://ads.trafficjunky.net;");
     expect(TRAFFICJUNKY_DELEGATE_CH_CONTENT).toContain(
       "sec-ch-ua-platform-version https://ads.trafficjunky.net;"

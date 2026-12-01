@@ -1,6 +1,6 @@
-export const TRAFFICJUNKY_PIXEL_ID = "1000603531_cpa_testing";
-export const TRAFFICJUNKY_ACCOUNT_ID = "1000603531";
-export const TRAFFICJUNKY_MEMBER_ID = "1009226741";
+export const TRAFFICJUNKY_PIXEL_ID = "1000604161_cpa_testing";
+export const TRAFFICJUNKY_ACCOUNT_ID = "1000604161";
+export const TRAFFICJUNKY_MEMBER_ID = "1009513011";
 export const TRAFFICJUNKY_PIXEL_ENDPOINT = "https://ads.trafficjunky.net/ct";
 
 export const TRAFFICJUNKY_DELEGATE_CH_CONTENT =
