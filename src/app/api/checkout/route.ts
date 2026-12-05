@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
     }
 
     const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL || "https://noirve.online";
+      process.env.NEXT_PUBLIC_APP_URL || "https://www.noirve.site";
     const session = await gateway.createCheckoutSession({
       userId: user.id,
       userEmail: user.email,
