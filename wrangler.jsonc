@@ -20,6 +20,6 @@
   ],
   "vars": {
     "PAYMENT_GATEWAY_PROVIDER": "s6xpay",
-    "NEXT_PUBLIC_APP_URL": "https://www.noirve.site"
+    "NEXT_PUBLIC_APP_URL": "https://www.noirve.shop"
   }
 }
