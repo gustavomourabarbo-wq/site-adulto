@@ -11,15 +11,15 @@ import {
  * Suportam Pix instantâneo e Cartão de Crédito com antifraude integrado.
  */
 const S6XPAY_CHECKOUT_URLS: Record<string, string> = {
-  // Planos Mensais
-  basic_MONTHLY: "https://pay.s6xpay.com/4Zt1S6AD-0H3HBGDY",
-  premium_MONTHLY: "https://pay.s6xpay.com/tGL26wlz-NRWIDDVM",
-  vip_MONTHLY: "https://pay.s6xpay.com/krJH2sOl-RP37ITAV",
+  // Planos Mensais (14,90 / 29,90 / 49,90)
+  basic_MONTHLY: "https://pay.s6xpay.com/sMo2DsT6-58D0CKYE",
+  premium_MONTHLY: "https://pay.s6xpay.com/4Zt1S6AD-0H3HBGDY",
+  vip_MONTHLY: "https://pay.s6xpay.com/tGL26wlz-NRWIDDVM",
 
   // Planos Anuais (com desconto)
-  basic_ANNUAL: "https://pay.s6xpay.com/FwHS7FXZ-IQWZZTCK",
-  premium_ANNUAL: "https://pay.s6xpay.com/gRqlaxUT-TJTRA4US",
-  vip_ANNUAL: "https://pay.s6xpay.com/l1kHhvvF-OJFYQBY4",
+  basic_ANNUAL: "https://pay.s6xpay.com/on2CMHZr-X6VTDM5F",
+  premium_ANNUAL: "https://pay.s6xpay.com/FwHS7FXZ-IQWZZTCK",
+  vip_ANNUAL: "https://pay.s6xpay.com/gRqlaxUT-TJTRA4US",
 };
 
 export class S6xpayGateway implements PaymentGateway {

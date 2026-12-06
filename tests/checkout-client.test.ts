@@ -8,12 +8,12 @@ import {
 
 describe("Client Checkout Helpers", () => {
   it("resolves official BRL prices for monthly and annual cycles", () => {
-    expect(resolvePlanPriceCents("basic", "MONTHLY")).toBe(2990);
-    expect(resolvePlanPriceCents("premium", "MONTHLY")).toBe(4990);
-    expect(resolvePlanPriceCents("vip", "MONTHLY")).toBe(8990);
-    expect(resolvePlanPriceCents("basic", "ANNUAL")).toBe(29090);
-    expect(resolvePlanPriceCents("premium", "ANNUAL")).toBe(49090);
-    expect(resolvePlanPriceCents("vip", "ANNUAL")).toBe(89090);
+    expect(resolvePlanPriceCents("basic", "MONTHLY")).toBe(1490);
+    expect(resolvePlanPriceCents("premium", "MONTHLY")).toBe(2990);
+    expect(resolvePlanPriceCents("vip", "MONTHLY")).toBe(4990);
+    expect(resolvePlanPriceCents("basic", "ANNUAL")).toBe(11990);
+    expect(resolvePlanPriceCents("premium", "ANNUAL")).toBe(29090);
+    expect(resolvePlanPriceCents("vip", "ANNUAL")).toBe(49090);
   });
 
   it("formats BRL prices with comma separator", () => {

@@ -57,7 +57,7 @@ export function PricingSection({
       ? cycle === "ANNUAL"
         ? matchedPlan.annualPriceCents
         : matchedPlan.monthlyPriceCents
-      : 2990;
+      : 1490;
 
     const result = await initiateCheckoutRequest({
       planSlug,
@@ -130,7 +130,7 @@ export function PricingSection({
           Acesso Total Sem Cortes e Sem Anúncios
         </h2>
         <p className="mx-auto mt-2 max-w-2xl text-xs sm:text-sm text-zinc-400">
-          Menos de R$ 1,00 por dia para desbloquear produções em 4K. Nome 100% neutro na fatura e no comprovante do Pix.
+          A partir de R$ 14,90/mês (menos de R$ 0,50 por dia) para desbloquear produções em 4K. Nome 100% neutro na fatura e no Pix.
         </p>
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-zinc-300">
@@ -188,10 +188,10 @@ export function PricingSection({
             cycle === "ANNUAL"
               ? activePriceCents * 1.4
               : plan.slug === "basic"
-              ? 4990
+              ? 2990
               : plan.slug === "premium"
-              ? 8990
-              : 14990;
+              ? 4990
+              : 8990;
           const isHighlight = plan.slug === "premium";
 
           return (

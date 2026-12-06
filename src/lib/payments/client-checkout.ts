@@ -4,25 +4,25 @@ export const PLAN_FIXED_PRICES_BRL: Record<
   string,
   { monthly: number; annual: number; label: string }
 > = {
-  basic: { monthly: 2990, annual: 29090, label: "BASIC" },
-  premium: { monthly: 4990, annual: 49090, label: "PREMIUM" },
-  vip: { monthly: 8990, annual: 89090, label: "VIP" },
+  basic: { monthly: 1490, annual: 11990, label: "BASIC" },
+  premium: { monthly: 2990, annual: 29090, label: "PREMIUM" },
+  vip: { monthly: 4990, annual: 49090, label: "VIP" },
 };
 
 export const S6XPAY_FALLBACK_URLS: Record<string, string> = {
-  basic_MONTHLY: "https://pay.s6xpay.com/4Zt1S6AD-0H3HBGDY",
-  premium_MONTHLY: "https://pay.s6xpay.com/tGL26wlz-NRWIDDVM",
-  vip_MONTHLY: "https://pay.s6xpay.com/krJH2sOl-RP37ITAV",
-  basic_ANNUAL: "https://pay.s6xpay.com/FwHS7FXZ-IQWZZTCK",
-  premium_ANNUAL: "https://pay.s6xpay.com/gRqlaxUT-TJTRA4US",
-  vip_ANNUAL: "https://pay.s6xpay.com/l1kHhvvF-OJFYQBY4",
+  basic_MONTHLY: "https://pay.s6xpay.com/sMo2DsT6-58D0CKYE",
+  premium_MONTHLY: "https://pay.s6xpay.com/4Zt1S6AD-0H3HBGDY",
+  vip_MONTHLY: "https://pay.s6xpay.com/tGL26wlz-NRWIDDVM",
+  basic_ANNUAL: "https://pay.s6xpay.com/on2CMHZr-X6VTDM5F",
+  premium_ANNUAL: "https://pay.s6xpay.com/FwHS7FXZ-IQWZZTCK",
+  vip_ANNUAL: "https://pay.s6xpay.com/gRqlaxUT-TJTRA4US",
 };
 
 /** Resolve the authoritative BRL price in cents for a plan slug and billing cycle. */
 export function resolvePlanPriceCents(
   planSlug: string,
   cycle: BillingCycle,
-  fallbackCents = 2990
+  fallbackCents = 1490
 ): number {
   const config = PLAN_FIXED_PRICES_BRL[planSlug.toLowerCase()];
   if (!config) return fallbackCents;
@@ -106,7 +106,7 @@ export async function initiateCheckoutRequest(input: {
   const fallbackCents = resolvePlanPriceCents(
     normalizedSlug,
     input.billingCycle,
-    input.fallbackCents ?? 2990
+    input.fallbackCents ?? 1490
   );
   const rawFallbackUrl =
     S6XPAY_FALLBACK_URLS[`${normalizedSlug}_${input.billingCycle}`] ||

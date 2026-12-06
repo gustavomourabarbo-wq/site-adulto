@@ -47,7 +47,7 @@ export default async function WatchPage({
                 Título Exclusivo para Assinantes {video.requiredTier}
               </h4>
               <p className="text-xs text-zinc-300">
-                Assine a partir de R$ 29,90/mês para liberar este e todos os outros vídeos em Full HD/4K sem anúncios.
+                Assine a partir de R$ 14,90/mês para liberar este e todos os outros vídeos em Full HD/4K sem anúncios.
               </p>
             </div>
           </div>
@@ -69,7 +69,7 @@ export default async function WatchPage({
                 Gostou da prévia grátis? Libere +3.400 vídeos exclusivos em 4K
               </h4>
               <p className="text-xs text-zinc-300">
-                Acesso imediato após pagamento discreto via Pix ou Cartão, a partir de R$ 29,90/mês.
+                Acesso imediato após pagamento discreto via Pix ou Cartão, a partir de R$ 14,90/mês.
               </p>
             </div>
           </div>

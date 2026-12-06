@@ -64,13 +64,13 @@ export function VideoPlayerClient({
   }, [slug]);
 
   const planPriceMap: Record<string, { price: string; features: string }> = {
-    BASIC: { price: "R$ 29,90/mês", features: "Full HD 1080p sem anúncios" },
-    PREMIUM: { price: "R$ 49,90/mês", features: "Ultra HD 4K e Lançamentos Exclusivos" },
-    VIP: { price: "R$ 89,90/mês", features: "Acesso Total Ilimitado e Cenas Sem Corte" },
+    BASIC: { price: "R$ 14,90/mês", features: "Full HD 1080p sem anúncios" },
+    PREMIUM: { price: "R$ 29,90/mês", features: "Ultra HD 4K e Lançamentos Exclusivos" },
+    VIP: { price: "R$ 49,90/mês", features: "Acesso Total Ilimitado e Cenas Sem Corte" },
   };
 
   const planInfo = planPriceMap[requiredTier.toUpperCase()] || {
-    price: "R$ 29,90/mês",
+    price: "R$ 14,90/mês",
     features: "Streaming de Alta Qualidade sem anúncios",
   };
 
@@ -110,7 +110,7 @@ export function VideoPlayerClient({
           </p>
 
           <div className="my-3.5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-zinc-300">
-            <span className="rounded-md bg-white/10 px-2.5 py-1">⚡ {planInfo.price} (desde R$ 0,99/dia)</span>
+            <span className="rounded-md bg-white/10 px-2.5 py-1">⚡ {planInfo.price} (desde R$ 0,50/dia)</span>
             <span className="rounded-md bg-white/10 px-2.5 py-1">✨ {planInfo.features}</span>
             <span className="rounded-md bg-white/10 px-2.5 py-1">🔒 Pix 100% discreto</span>
             <span className="rounded-md bg-white/10 px-2.5 py-1">✓ Liberação em 10s</span>

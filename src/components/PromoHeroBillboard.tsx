@@ -39,7 +39,7 @@ export function PromoHeroBillboard() {
               </span>
             </div>
             <p className="mt-1.5 text-xs sm:text-sm font-semibold text-black/90 max-w-xl">
-              Cenas completas sem pop-ups, liberação na hora via Pix (a partir de R$ 0,99/dia) e nome neutro na fatura.
+              Cenas completas sem pop-ups, liberação na hora via Pix (a partir de R$ 0,50/dia) e nome neutro na fatura.
             </p>
             <div className="mt-2.5 flex flex-wrap items-center justify-center md:justify-start gap-2 text-[11px] font-bold text-white">
               <span className="rounded-md bg-black/75 px-2.5 py-1">🎬 +3.460 Vídeos Exclusivos</span>
@@ -53,7 +53,7 @@ export function PromoHeroBillboard() {
               href="/#planos"
               className="inline-flex items-center gap-1.5 sm:gap-2 rounded-lg bg-[#ffe600] px-6 py-3 sm:px-8 sm:py-3.5 text-xs sm:text-sm font-black uppercase tracking-wider text-black shadow-2xl transition hover:bg-[#fff04d] hover:scale-105 active:scale-95 drop-shadow-[0_4px_6px_rgba(0,0,0,0.4)]"
             >
-              <span>LIBERAR ACESSO • R$ 29,90</span>
+              <span>LIBERAR ACESSO • R$ 14,90</span>
               <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 stroke-[3]" />
             </Link>
             <Link
