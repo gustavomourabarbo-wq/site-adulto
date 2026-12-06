@@ -109,12 +109,18 @@ export function Navbar({
         <div className="hidden border-b border-[#1c1c1c] bg-[#080808] px-4 py-1 text-[10px] text-zinc-400 md:block">
           <div className="mx-auto flex max-w-7xl items-center justify-between">
             <div className="flex items-center gap-4 uppercase tracking-wider">
-              <span className="hover:text-zinc-200 cursor-pointer">SPICEVIDS</span>
-              <span className="hover:text-zinc-200 cursor-pointer">FANCENTRO</span>
-              <span className="hover:text-zinc-200 cursor-pointer">SEXUAL WELLNESS</span>
-              <span className="hover:text-zinc-200 cursor-pointer">INSIGHTS</span>
-              <span className="hover:text-zinc-200 cursor-pointer">SITES</span>
-              <span className="hover:text-zinc-200 cursor-pointer">SHOP</span>
+              <Link href="/#planos" className="text-[#ff9000] font-bold hover:underline">
+                ACERVO 4K SEM ANÚNCIOS
+              </Link>
+              <Link href="/#planos" className="hover:text-zinc-200">
+                PIX INSTANTÂNEO
+              </Link>
+              <Link href="/#planos" className="hover:text-zinc-200">
+                FATURA 100% DISCRETA
+              </Link>
+              <Link href="/catalog?tier=FREE" className="hover:text-zinc-200">
+                PRÉVIAS GRÁTIS
+              </Link>
               <Link href="/legal/compliance" className="hover:text-zinc-200">
                 SEGURANÇA &amp; CONFORMIDADE (18+)
               </Link>

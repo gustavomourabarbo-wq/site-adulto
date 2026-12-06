@@ -110,19 +110,19 @@ export function VideoPlayerClient({
           </p>
 
           <div className="my-3.5 flex flex-wrap items-center justify-center gap-2 text-[11px] text-zinc-300">
-            <span className="rounded-md bg-white/10 px-2.5 py-1">⚡ {planInfo.price}</span>
+            <span className="rounded-md bg-white/10 px-2.5 py-1">⚡ {planInfo.price} (desde R$ 0,99/dia)</span>
             <span className="rounded-md bg-white/10 px-2.5 py-1">✨ {planInfo.features}</span>
-            <span className="rounded-md bg-white/10 px-2.5 py-1">🔒 Fatura 100% discreta</span>
-            <span className="rounded-md bg-white/10 px-2.5 py-1">✓ Sem fidelidade</span>
+            <span className="rounded-md bg-white/10 px-2.5 py-1">🔒 Pix 100% discreto</span>
+            <span className="rounded-md bg-white/10 px-2.5 py-1">✓ Liberação em 10s</span>
           </div>
 
           <div className="mt-3 flex flex-wrap justify-center gap-3">
             <Link
               href="/#planos"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-6 py-3 text-xs font-bold text-white shadow-lg shadow-rose-950/60 transition hover:brightness-110 hover:scale-[1.02]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#ff9000] px-6 py-3 text-xs font-black uppercase tracking-wider text-black shadow-lg shadow-[#ff9000]/25 transition hover:bg-[#ffa31a] hover:scale-[1.02]"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              Assinar Plano {requiredTier} Agora ({planInfo.price})
+              Liberar {requiredTier} via Pix ({planInfo.price})
             </Link>
 
             <Link

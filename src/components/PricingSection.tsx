@@ -124,14 +124,26 @@ export function PricingSection({
       <div className="mb-10 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ff9000]/40 bg-[#ff9000]/10 px-3.5 py-1 text-xs font-bold tracking-wider text-[#ff9000] uppercase">
           <Crown className="h-3.5 w-3.5 fill-[#ff9000]" />
-          Planos de Acesso VIP
+          Acesso VIP • Liberação Imediata no Pix
         </span>
         <h2 className="mt-3 font-sans text-2xl sm:text-3xl font-black uppercase tracking-wider text-white">
-          Acesso Total Ilimitado em 4K
+          Acesso Total Sem Cortes e Sem Anúncios
         </h2>
         <p className="mx-auto mt-2 max-w-2xl text-xs sm:text-sm text-zinc-400">
-          Pagamento 100% discreto via Pix instantâneo ou Cartão de Crédito. Desbloqueie todo o catálogo sem anúncios.
+          Menos de R$ 1,00 por dia para desbloquear produções em 4K. Nome 100% neutro na fatura e no comprovante do Pix.
         </p>
+
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-zinc-300">
+          <span className="rounded-lg border border-white/10 bg-[#141414] px-3 py-1.5">
+            🔒 Fatura 100% discreta (S6XPay)
+          </span>
+          <span className="rounded-lg border border-white/10 bg-[#141414] px-3 py-1.5">
+            ⚡ Acesso liberado em 10s
+          </span>
+          <span className="rounded-lg border border-white/10 bg-[#141414] px-3 py-1.5">
+            ✓ Sem fidelidade ou multa
+          </span>
+        </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <div className="inline-flex rounded-xl border border-[#262626] bg-[#141414] p-1">
@@ -169,6 +181,17 @@ export function PricingSection({
           const features: string[] = JSON.parse(plan.featuresJson || "[]");
           const rawPriceCents =
             cycle === "ANNUAL" ? plan.annualPriceCents : plan.monthlyPriceCents;
+          const activePriceCents = resolvePlanPriceCents(plan.slug, cycle, rawPriceCents);
+          const daysCount = cycle === "ANNUAL" ? 365 : 30;
+          const perDayText = formatBrlPrice(Math.max(1, Math.round(activePriceCents / daysCount)));
+          const anchorCents =
+            cycle === "ANNUAL"
+              ? activePriceCents * 1.4
+              : plan.slug === "basic"
+              ? 4990
+              : plan.slug === "premium"
+              ? 8990
+              : 14990;
           const isHighlight = plan.slug === "premium";
 
           return (
@@ -183,7 +206,7 @@ export function PricingSection({
               {isHighlight && (
                 <span className="absolute -top-3 right-6 inline-flex items-center gap-1 rounded-full bg-[#ff9000] px-3 py-0.5 text-[10px] font-black tracking-wider text-black uppercase shadow-md">
                   <Sparkles className="h-3 w-3 fill-black" />
-                  MAIS POPULAR
+                  MAIS ESCOLHIDO
                 </span>
               )}
 
@@ -191,16 +214,24 @@ export function PricingSection({
                 <h3 className="text-xl font-black uppercase tracking-wider text-white">{plan.name}</h3>
                 <p className="mt-1 text-xs text-zinc-400">{plan.description}</p>
 
-                <div className="mt-6 flex items-baseline gap-1.5">
-                  <span className="text-3xl font-bold text-white">
-                    {formatPrice(plan.slug, rawPriceCents)}
+                <div className="mt-5">
+                  <span className="text-xs text-zinc-500 line-through">
+                    De {formatBrlPrice(Math.round(anchorCents))}
                   </span>
-                  <span className="text-xs text-zinc-400 font-semibold">
-                    / {cycle === "ANNUAL" ? "ano" : "mês"}
-                  </span>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-3xl font-bold text-white">
+                      {formatPrice(plan.slug, rawPriceCents)}
+                    </span>
+                    <span className="text-xs text-zinc-400 font-semibold">
+                      / {cycle === "ANNUAL" ? "ano" : "mês"}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] font-bold text-[#ff9000]">
+                    Equivale a apenas {perDayText}/dia
+                  </p>
                 </div>
 
-                <ul className="mt-6 space-y-3">
+                <ul className="mt-5 space-y-3">
                   {features.map((feat, idx) => (
                     <li key={idx} className="flex items-start gap-2.5 text-xs text-zinc-300">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#ff9000]" />
@@ -219,11 +250,32 @@ export function PricingSection({
                     : "border border-[#333333] bg-[#1a1a1a] text-white hover:border-[#ff9000] hover:text-[#ff9000]"
                 }`}
               >
-                {loadingSlug === plan.slug ? "Processando..." : `Assinar ${plan.name}`}
+                {loadingSlug === plan.slug ? "Gerando Pix..." : `Liberar ${plan.name} via Pix →`}
               </button>
             </div>
           );
         })}
+      </div>
+
+      <div className="mt-8 grid gap-3 rounded-xl border border-white/10 bg-[#111114] p-4 text-xs sm:grid-cols-3">
+        <div>
+          <p className="font-bold text-white">Aparece nome adulto na fatura?</p>
+          <p className="mt-1 text-zinc-400">
+            Não. O pagamento aparece com identificação discreta da processadora S6XPay.
+          </p>
+        </div>
+        <div>
+          <p className="font-bold text-white">Libera na hora depois do Pix?</p>
+          <p className="mt-1 text-zinc-400">
+            Sim, o acesso é ativado automaticamente em segundos para o e-mail informado.
+          </p>
+        </div>
+        <div>
+          <p className="font-bold text-white">Tem fidelidade ou multa?</p>
+          <p className="mt-1 text-zinc-400">
+            Zero fidelidade. Você pode cancelar sua assinatura a qualquer momento com 1 clique.
+          </p>
+        </div>
       </div>
       {expressPlan && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
