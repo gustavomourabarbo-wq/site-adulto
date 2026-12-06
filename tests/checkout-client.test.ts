@@ -8,6 +8,7 @@ import {
 
 describe("Client Checkout Helpers", () => {
   it("resolves official BRL prices for monthly and annual cycles", () => {
+    expect(resolvePlanPriceCents("trial7", "MONTHLY")).toBe(790);
     expect(resolvePlanPriceCents("basic", "MONTHLY")).toBe(1490);
     expect(resolvePlanPriceCents("premium", "MONTHLY")).toBe(2990);
     expect(resolvePlanPriceCents("vip", "MONTHLY")).toBe(4990);
@@ -30,6 +31,7 @@ describe("Client Checkout Helpers", () => {
   });
 
   it("defines S6XPay checkout URLs for all plan and cycle combinations", () => {
+    expect(S6XPAY_FALLBACK_URLS.trial7_MONTHLY).toMatch(/^https:\/\/pay\.s6xpay\.com\//);
     for (const plan of ["basic", "premium", "vip"]) {
       for (const cycle of ["MONTHLY", "ANNUAL"]) {
         expect(S6XPAY_FALLBACK_URLS[`${plan}_${cycle}`]).toMatch(/^https:\/\/pay\.s6xpay\.com\//);

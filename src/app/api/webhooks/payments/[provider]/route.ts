@@ -71,7 +71,9 @@ export async function POST(
 
     const now = new Date();
     const periodMs =
-      sub.billingCycle === "ANNUAL"
+      sub.planId === "plan_trial7"
+        ? 7 * 24 * 60 * 60 * 1000
+        : sub.billingCycle === "ANNUAL"
         ? 365 * 24 * 60 * 60 * 1000
         : 30 * 24 * 60 * 60 * 1000;
 

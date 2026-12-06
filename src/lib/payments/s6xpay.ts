@@ -11,6 +11,10 @@ import {
  * Suportam Pix instantâneo e Cartão de Crédito com antifraude integrado.
  */
 const S6XPAY_CHECKOUT_URLS: Record<string, string> = {
+  // Passe Teste 7 Dias (R$ 7,90)
+  trial7_MONTHLY: "https://pay.s6xpay.com/uwXD1bxO-LO8DQWED",
+  trial7_ANNUAL: "https://pay.s6xpay.com/uwXD1bxO-LO8DQWED",
+
   // Planos Mensais (14,90 / 29,90 / 49,90)
   basic_MONTHLY: "https://pay.s6xpay.com/sMo2DsT6-58D0CKYE",
   premium_MONTHLY: "https://pay.s6xpay.com/4Zt1S6AD-0H3HBGDY",

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Flame } from "lucide-react";
+import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
+import { resolveVideoThumbnailUrl } from "@/lib/thumbnails";
 import { VideoCard } from "@/components/VideoCard";
 import { PricingSection } from "@/components/PricingSection";
 import { CategoriesMenu } from "@/components/CategoriesMenu";
@@ -13,18 +15,59 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const [user, categories, freePreviewVideos, allHomeVideos, plans] = await Promise.all([
-    getCurrentUser(),
-    getResilientCategories(),
-    getResilientVideos({ tier: "FREE", sort: "popular", take: 4 }),
-    getResilientVideos({ take: 24 }),
-    getResilientPlans(),
-  ]);
+async function getBrazilianSpotlightVideos() {
+  try {
+    const rows = await prisma.video.findMany({
+      where: {
+        status: "PUBLISHED",
+        OR: [
+          { title: { contains: "casada" } },
+          { title: { contains: "gostosa" } },
+          { title: { contains: "foda" } },
+          { title: { contains: "brazil" } },
+          { title: { contains: "motel" } },
+        ],
+      },
+      include: { category: true },
+      orderBy: { viewsCount: "desc" },
+      take: 8,
+    });
+    return rows.map((v) => ({
+      id: v.id,
+      slug: v.slug,
+      title: v.title,
+      thumbnailUrl: resolveVideoThumbnailUrl({
+        thumbnailUrl: v.thumbnailUrl,
+        externalVideoId: v.externalVideoId,
+        slug: v.slug,
+      }),
+      externalVideoId: v.externalVideoId,
+      durationSeconds: v.durationSeconds,
+      resolution: v.resolution,
+      producerName: v.producerName,
+      requiredTier: v.requiredTier,
+      isExclusive: v.isExclusive,
+      viewsCount: v.viewsCount,
+      category: { name: v.category.name, slug: v.category.slug },
+    }));
+  } catch {
+    return [];
+  }
+}
 
-  const featuredVideos = allHomeVideos.slice(0, 12);
-  const recentVideos =
-    allHomeVideos.length > 12 ? allHomeVideos.slice(12, 24) : allHomeVideos.slice(0, 12);
+export default async function HomePage() {
+  const [user, categories, freePreviewVideos, brazilVideos, allHomeVideos, plans] =
+    await Promise.all([
+      getCurrentUser(),
+      getResilientCategories(),
+      getResilientVideos({ tier: "FREE", sort: "popular", take: 4 }),
+      getBrazilianSpotlightVideos(),
+      getResilientVideos({ take: 24 }),
+      getResilientPlans(),
+    ]);
+
+  const featuredVideos = brazilVideos.length >= 4 ? brazilVideos : allHomeVideos.slice(0, 8);
+  const recentVideos = allHomeVideos.slice(0, 12);
 
   return (
     <div className="min-h-screen bg-[#000000] text-white">
@@ -69,7 +112,7 @@ export default async function HomePage() {
           <div className="flex items-center gap-1.5 sm:gap-2">
             <Flame className="h-4 w-4 sm:h-5 sm:w-5 text-[#ff9000] fill-[#ff9000]" />
             <h2 className="font-sans text-sm sm:text-lg md:text-xl font-black uppercase tracking-wider text-white">
-              Vídeos em Destaque
+              🇧🇷 Brasileiras &amp; Exclusivos VIP
             </h2>
           </div>
           <Link

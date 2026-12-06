@@ -176,8 +176,32 @@ export function PricingSection({
         {error && <p className="mt-3 text-sm text-rose-400">{error}</p>}
       </div>
 
+      <div className="mb-8 rounded-2xl border border-[#ff9000]/50 bg-gradient-to-r from-[#261403] via-[#171108] to-[#111114] p-5 sm:p-6 shadow-xl">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <span className="inline-block rounded bg-[#ff9000] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
+              ⚡ OFERTA DE TESTE • MAIS BARATO QUE UM LANCHE
+            </span>
+            <h3 className="mt-2 text-lg sm:text-xl font-black uppercase tracking-tight text-white">
+              Passe Teste VIP 7 Dias — R$ 7,90 no Pix
+            </h3>
+            <p className="mt-1 text-xs text-zinc-300">
+              Quer experimentar antes de assinar o mensal? Libere 7 dias de acesso completo em 4K sem anúncios e sem renovação automática.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleSubscribe("trial7")}
+            disabled={loadingSlug === "trial7"}
+            className="w-full sm:w-auto shrink-0 cursor-pointer rounded-xl bg-[#ffe600] px-6 py-3 text-xs sm:text-sm font-black uppercase tracking-wider text-black shadow-lg transition hover:bg-[#fff04d] active:scale-95 disabled:opacity-60"
+          >
+            {loadingSlug === "trial7" ? "Gerando Pix..." : "Testar 7 Dias por R$ 7,90 →"}
+          </button>
+        </div>
+      </div>
+
       <div className="grid gap-6 md:grid-cols-3">
-        {plans.map((plan) => {
+        {plans.filter((p) => p.slug !== "trial7").map((plan) => {
           const features: string[] = JSON.parse(plan.featuresJson || "[]");
           const rawPriceCents =
             cycle === "ANNUAL" ? plan.annualPriceCents : plan.monthlyPriceCents;
