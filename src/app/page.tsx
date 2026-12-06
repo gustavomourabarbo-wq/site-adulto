@@ -14,9 +14,10 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [user, categories, allHomeVideos, plans] = await Promise.all([
+  const [user, categories, freePreviewVideos, allHomeVideos, plans] = await Promise.all([
     getCurrentUser(),
     getResilientCategories(),
+    getResilientVideos({ tier: "FREE", sort: "popular", take: 4 }),
     getResilientVideos({ take: 24 }),
     getResilientPlans(),
   ]);
@@ -33,6 +34,34 @@ export default async function HomePage() {
 
       {/* 2. Menu Interativo de Categorias (Aparece ao Clicar) */}
       <CategoriesMenu categories={categories} />
+
+      {/* 2.5 Prévias Grátis Liberadas Imediatamente (Sem Cadastro) */}
+      {freePreviewVideos.length > 0 && (
+        <section className="mx-auto max-w-7xl px-3 sm:px-6 pt-5 sm:pt-8">
+          <div className="mb-3 sm:mb-4 flex items-center justify-between border-b border-[#222222] pb-2.5">
+            <div className="flex items-center gap-2">
+              <span className="rounded bg-[#e60000] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+                GRÁTIS AGORA
+              </span>
+              <h2 className="font-sans text-sm sm:text-lg font-black uppercase tracking-wider text-white">
+                Assista Sem Cadastro
+              </h2>
+            </div>
+            <Link
+              href="/catalog?tier=FREE"
+              prefetch={false}
+              className="text-[11px] sm:text-xs font-bold text-[#ff9000] hover:underline uppercase tracking-wide shrink-0"
+            >
+              Mais Grátis →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 md:grid-cols-4 sm:gap-4 md:gap-5">
+            {freePreviewVideos.map((v) => (
+              <VideoCard key={v.id} video={v} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 3. Vídeos em Destaque (Estilo Pornhub) */}
       <section className="mx-auto max-w-7xl px-3 sm:px-6 pt-6 sm:pt-10">

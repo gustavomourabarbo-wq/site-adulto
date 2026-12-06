@@ -20,7 +20,9 @@ export async function GET(
     const userTier = user ? user.effectiveTier : "VISITOR";
 
     // Visitantes podem assistir prévias FREE; demais exigem autenticação e plano compatível
-    const allowed = canAccessTier(userTier, video.requiredTier);
+    const allowed =
+      video.requiredTier.toUpperCase() === "FREE" ||
+      canAccessTier(userTier, video.requiredTier);
     if (!allowed) {
       return NextResponse.json(
         {

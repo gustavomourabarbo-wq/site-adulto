@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Check, Crown, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { Check, Crown, Lock, Sparkles, X } from "lucide-react";
 import { TrafficJunkyPixel } from "@/components/TrafficJunkyPixel";
 import {
   BillingCycle,
@@ -30,11 +30,13 @@ export function PricingSection({
   plans: PlanItem[];
   isAuthenticated: boolean;
 }) {
-  const router = useRouter();
   const [cycle, setCycle] = useState<BillingCycle>("MONTHLY");
   const [couponCode, setCouponCode] = useState("");
   const [loadingSlug, setLoadingSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [expressPlanSlug, setExpressPlanSlug] = useState<string | null>(null);
+  const [expressEmail, setExpressEmail] = useState("");
+  const [expressError, setExpressError] = useState<string | null>(null);
   const [pendingPixel, setPendingPixel] = useState<{
     transactionId: string;
     amountCents: number;
@@ -46,15 +48,9 @@ export function PricingSection({
     return formatBrlPrice(resolvePlanPriceCents(planSlug, cycle, fallbackCents));
   }
 
-  async function handleSubscribe(planSlug: string) {
+  async function runCheckout(planSlug: string, email?: string) {
     setError(null);
-    if (!isAuthenticated) {
-      router.push(
-        `/register?plan=${encodeURIComponent(planSlug)}&cycle=${cycle}&next=/#planos`
-      );
-      return;
-    }
-
+    setExpressError(null);
     setLoadingSlug(planSlug);
     const matchedPlan = plans.find((p) => p.slug === planSlug);
     const fallbackCents = matchedPlan
@@ -67,6 +63,7 @@ export function PricingSection({
       planSlug,
       billingCycle: cycle,
       couponCode,
+      email,
       fallbackCents,
       fallbackLabel: matchedPlan?.name,
     });
@@ -87,9 +84,40 @@ export function PricingSection({
       return;
     }
 
-    setError(result.error || "Erro ao iniciar checkout.");
+    const msg = result.error || "Erro ao iniciar checkout.";
+    if (expressPlanSlug) {
+      setExpressError(msg);
+    } else {
+      setError(msg);
+    }
     setLoadingSlug(null);
   }
+
+  async function handleSubscribe(planSlug: string) {
+    setError(null);
+    if (!isAuthenticated) {
+      setExpressError(null);
+      setExpressPlanSlug(planSlug);
+      return;
+    }
+    await runCheckout(planSlug);
+  }
+
+  async function handleExpressSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!expressPlanSlug) return;
+    await runCheckout(expressPlanSlug, expressEmail);
+  }
+
+  const expressPlan = expressPlanSlug
+    ? plans.find((p) => p.slug === expressPlanSlug)
+    : null;
+  const expressPriceText = expressPlan
+    ? `${formatPrice(
+        expressPlan.slug,
+        cycle === "ANNUAL" ? expressPlan.annualPriceCents : expressPlan.monthlyPriceCents
+      )} / ${cycle === "ANNUAL" ? "ano" : "mês"}`
+    : "";
 
   return (
     <section id="planos" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
@@ -197,6 +225,81 @@ export function PricingSection({
           );
         })}
       </div>
+      {expressPlan && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-md rounded-2xl border border-[#ff9000]/50 bg-[#111114] p-6 sm:p-7 shadow-2xl">
+            <button
+              type="button"
+              onClick={() => {
+                setExpressPlanSlug(null);
+                setLoadingSlug(null);
+              }}
+              className="absolute top-4 right-4 cursor-pointer rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+              aria-label="Fechar"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ff9000]/40 bg-[#ff9000]/10 px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#ff9000]">
+              Checkout Expresso • Pix em 1 Passo
+            </span>
+
+            <h3 className="mt-3 text-xl font-black uppercase tracking-tight text-white">
+              Plano {expressPlan.name} — {expressPriceText}
+            </h3>
+            <p className="mt-1 text-xs text-zinc-400">
+              Sem formulários longos. Informe só o e-mail para liberar seu acesso imediato após o Pix ou Cartão.
+            </p>
+
+            <form onSubmit={handleExpressSubmit} className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-zinc-300">
+                  Seu e-mail para liberar o acesso VIP
+                </label>
+                <input
+                  type="email"
+                  required
+                  autoFocus
+                  placeholder="seuemail@exemplo.com"
+                  value={expressEmail}
+                  onChange={(e) => setExpressEmail(e.target.value)}
+                  className="w-full rounded-xl border border-[#2a2a2a] bg-black/70 px-4 py-3 text-sm text-white placeholder-zinc-500 outline-none focus:border-[#ff9000]"
+                />
+              </div>
+
+              {expressError && (
+                <p className="rounded-lg border border-rose-500/30 bg-rose-950/30 px-3 py-2 text-xs text-rose-300">
+                  {expressError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loadingSlug === expressPlan.slug}
+                className="w-full cursor-pointer rounded-xl bg-[#ff9000] py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-lg shadow-[#ff9000]/25 transition hover:bg-[#ffa31a] disabled:opacity-60"
+              >
+                {loadingSlug === expressPlan.slug
+                  ? "Gerando Pix..."
+                  : "Pagar Agora via Pix / Cartão →"}
+              </button>
+            </form>
+
+            <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[11px] text-zinc-400">
+              <span className="inline-flex items-center gap-1">
+                <Lock className="h-3 w-3 text-[#ff9000]" />
+                Fatura 100% discreta
+              </span>
+              <Link
+                href={`/login?plan=${encodeURIComponent(expressPlan.slug)}&cycle=${cycle}&next=/#planos`}
+                className="font-semibold text-[#ff9000] hover:underline"
+              >
+                Já tenho conta
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       {pendingPixel && (
         <TrafficJunkyPixel
           transactionId={pendingPixel.transactionId}

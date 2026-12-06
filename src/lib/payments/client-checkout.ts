@@ -96,6 +96,7 @@ export async function initiateCheckoutRequest(input: {
   planSlug: string;
   billingCycle: BillingCycle;
   couponCode?: string;
+  email?: string;
   fallbackCents?: number;
   fallbackLabel?: string;
 }): Promise<CheckoutInitiationResult> {
@@ -107,9 +108,14 @@ export async function initiateCheckoutRequest(input: {
     input.billingCycle,
     input.fallbackCents ?? 2990
   );
-  const fallbackUrl =
+  const rawFallbackUrl =
     S6XPAY_FALLBACK_URLS[`${normalizedSlug}_${input.billingCycle}`] ||
     S6XPAY_FALLBACK_URLS.premium_MONTHLY;
+  const fallbackUrlObj = new URL(rawFallbackUrl);
+  if (input.email?.trim()) {
+    fallbackUrlObj.searchParams.set("email", input.email.trim().toLowerCase());
+  }
+  const fallbackUrl = fallbackUrlObj.toString();
   const cycleLabel = input.billingCycle === "ANNUAL" ? "Anual" : "Mensal";
 
   try {
@@ -121,6 +127,7 @@ export async function initiateCheckoutRequest(input: {
         billingCycle: input.billingCycle,
         currency: "BRL",
         couponCode: input.couponCode?.trim() || undefined,
+        email: input.email?.trim().toLowerCase() || undefined,
       }),
     });
 
