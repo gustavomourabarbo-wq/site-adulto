@@ -68,6 +68,7 @@ export async function GET(
       stream: signed,
       videoId: video.id,
       title: video.title,
+      currentTier: userTier,
     });
   } catch (error) {
     console.error("Erro no streaming do vídeo:", error);
