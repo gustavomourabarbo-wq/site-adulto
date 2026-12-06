@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Flag, ShieldCheck, Sparkles, Tag } from "lucide-react";
+import { Flag, Sparkles, ShieldCheck, Tag } from "lucide-react";
 import { VideoPlayerClient } from "@/components/VideoPlayerClient";
-import { getResilientVideoBySlug } from "@/lib/cached-data";
+import { VideoCard } from "@/components/VideoCard";
+import { getResilientVideoBySlug, getResilientVideos } from "@/lib/cached-data";
 
 export const dynamic = "force-dynamic";
 
@@ -12,13 +13,19 @@ export default async function WatchPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const video = await getResilientVideoBySlug(slug);
+  const [video, popularVideos] = await Promise.all([
+    getResilientVideoBySlug(slug),
+    getResilientVideos({ sort: "popular", take: 12 }),
+  ]);
 
   if (!video || video.status !== "PUBLISHED") {
     notFound();
   }
 
   const tags: string[] = JSON.parse(video.tagsJson || "[]");
+  const relatedVideos = popularVideos
+    .filter((v) => v.id !== video.id)
+    .slice(0, 8);
 
   return (
     <div className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
@@ -29,7 +36,7 @@ export default async function WatchPage({
         requiredTier={video.requiredTier}
       />
 
-      {video.requiredTier !== "FREE" && (
+      {video.requiredTier !== "FREE" ? (
         <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 rounded-xl border border-rose-500/30 bg-gradient-to-r from-rose-950/40 via-purple-950/30 to-black p-3.5 sm:p-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-600/25 text-rose-300">
@@ -49,6 +56,28 @@ export default async function WatchPage({
             className="w-full sm:w-auto text-center shrink-0 rounded-xl bg-gradient-to-r from-rose-600 to-purple-700 px-5 py-2.5 text-xs font-bold text-white shadow hover:brightness-110"
           >
             Assinar Plano {video.requiredTier}
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 rounded-xl border border-[#ff9000]/40 bg-gradient-to-r from-[#241604] via-[#171108] to-black p-3.5 sm:p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#ff9000]/20 text-[#ff9000]">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-white">
+                Gostou da prévia grátis? Libere +3.400 vídeos exclusivos em 4K
+              </h4>
+              <p className="text-xs text-zinc-300">
+                Acesso imediato após pagamento discreto via Pix ou Cartão, a partir de R$ 29,90/mês.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/#planos"
+            className="w-full sm:w-auto text-center shrink-0 rounded-xl bg-[#ff9000] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-black shadow hover:bg-[#ffa31a]"
+          >
+            Liberar Acesso VIP via Pix →
           </Link>
         </div>
       )}
@@ -104,6 +133,27 @@ export default async function WatchPage({
             </Link>
           ))}
         </div>
+      )}
+
+      {relatedVideos.length > 0 && (
+        <section className="mt-10 border-t border-white/10 pt-8">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-sans text-base sm:text-lg font-black uppercase tracking-wider text-white">
+              Mais Vídeos Exclusivos em Alta
+            </h2>
+            <Link
+              href="/#planos"
+              className="text-xs font-bold uppercase tracking-wide text-[#ff9000] hover:underline"
+            >
+              Liberar Tudo via Pix →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 sm:gap-4">
+            {relatedVideos.map((v) => (
+              <VideoCard key={v.id} video={v} />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );
